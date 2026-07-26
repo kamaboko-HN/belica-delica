@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ddfjggeg55431"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_sndg1"]
+
+[node name="Node3D" type="Node3D" unique_id=800524164]
+
+[node name="TestPlane" type="MeshInstance3D" parent="." unique_id=1710219387]
+transform = Transform3D(1, 0, 0, 0, 0.3, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_sndg1")

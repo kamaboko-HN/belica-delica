@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://cunqe5ei8xm5j"]
+
+[ext_resource type="Script" uid="uid://v5ox4lkx00uk" path="res://grid_place.gd" id="1_oucmq"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_sndg1"]
+
+[sub_resource type="MeshLibrary" id="MeshLibrary_sndg1"]
+
+[node name="Node3D" type="Node3D" unique_id=367318072]
+script = ExtResource("1_oucmq")
+
+[node name="Exp_Tile" type="MeshInstance3D" parent="." unique_id=1631184227]
+transform = Transform3D(1, 0, 0, 0, 0.3, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("BoxMesh_sndg1")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=394355467]
+transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 8, 1.7660542)
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
+transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.35183692, 0, 0, 0)
+
+[node name="GridMap" type="GridMap" parent="." unique_id=1672285133]
+mesh_library = SubResource("MeshLibrary_sndg1")
