@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://cunqe5ei8xm5j"]
+
+[ext_resource type="Script" uid="uid://ba1fh0714u7n" path="res://Scripts/camera_controller.gd" id="1_fce43"]
+[ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map.gd" id="2_1auwu"]
+[ext_resource type="MeshLibrary" uid="uid://b8luycn76fsuy" path="res://MeshLibrary/TestPlate_Library.tres" id="2_fce43"]
+[ext_resource type="PackedScene" uid="uid://dlb2ssbm1f3pj" path="res://Models/Unit.glb" id="4_4w2xk"]
+
+[node name="Node3D" type="Node3D" unique_id=367318072]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=394355467]
+transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 8, 1.7660542)
+current = true
+script = ExtResource("1_fce43")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
+transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.35183692, 0, 0, 0)
+
+[node name="GridMap" type="GridMap" parent="." unique_id=1672285133]
+mesh_library = ExtResource("2_fce43")
+script = ExtResource("2_1auwu")
+
+[node name="UnitInfantry" parent="." unique_id=984643310 instance=ExtResource("4_4w2xk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3604355, 2.3420398, -1.1333904)

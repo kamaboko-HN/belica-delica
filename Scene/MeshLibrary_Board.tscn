@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://ddfjggeg55431"]
+
+[ext_resource type="PackedScene" uid="uid://dm8neirlh3jn8" path="res://Models/TestPlate.glb" id="1_pvmin"]
+
+[node name="Node3D" type="Node3D" unique_id=800524164]
+
+[node name="TestPlate" parent="." unique_id=720837499 instance=ExtResource("1_pvmin")]
