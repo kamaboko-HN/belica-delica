@@ -8,17 +8,16 @@
 [ext_resource type="PackedScene" uid="uid://bggvlu3phhgp5" path="res://Scenes/Unit_Infantry.tscn" id="6_dmr4p"]
 [ext_resource type="PackedScene" uid="uid://bg25ejwwu8aai" path="res://Scenes/Unit_Cavalry.tscn" id="7_q28b7"]
 [ext_resource type="PackedScene" uid="uid://bwl0yyll2vykk" path="res://Scenes/Unit_Artillery.tscn" id="8_leet3"]
+[ext_resource type="Script" uid="uid://d0ejth1bwpwdj" path="res://Scripts/unit_controller.gd" id="9_q28b7"]
 
-[node name="MainGame" type="Node3D" unique_id=367318072 node_paths=PackedStringArray("camera", "grid_map", "board_manager")]
+[node name="MainGame" type="Node3D" unique_id=367318072]
 script = ExtResource("1_3824k")
-camera = NodePath("Camera3D")
-grid_map = NodePath("GridMap")
-board_manager = NodePath("BoardManager")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=394355467]
-transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 8, 1.7660542)
+[node name="Camera3D" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map")]
+transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 13, 0)
 current = true
 script = ExtResource("2_yvf4n")
+grid_map = NodePath("../GridMap")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
 transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.35183692, 0, 0, 0)
@@ -36,4 +35,8 @@ unit_infantry = ExtResource("6_dmr4p")
 unit_cavalry = ExtResource("7_q28b7")
 unit_artillery = ExtResource("8_leet3")
 
-[node name="Units" type="Node3D" parent="." unique_id=693559195]
+[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager")]
+script = ExtResource("9_q28b7")
+camera = NodePath("../Camera3D")
+grid_map = NodePath("../GridMap")
+board_manager = NodePath("../BoardManager")

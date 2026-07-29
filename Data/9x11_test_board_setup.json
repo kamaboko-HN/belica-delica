@@ -8,37 +8,37 @@
 	  "type": "Infantry",
 	  "team": "player1",
 	  "grid_pos": {"x": 0, "z": 1},
-	  "rotation_y": 0
+	  "rotation_y": 180
 	},
 	{
 	  "type": "Cavalry",
 	  "team": "player1",
 	  "grid_pos": {"x": 1, "z": 1},
-	  "rotation_y": 0
+	  "rotation_y": 180
 	},
 	{
 	  "type": "Artillery",
 	  "team": "player1",
 	  "grid_pos": {"x": 2, "z": 1},
-	  "rotation_y": 0
+	  "rotation_y": 180
 	},
 	{
 	  "type": "Infantry",
 	  "team": "player2",
-	  "grid_pos": {"x": 0, "z": 8},
-	  "rotation_y": 180
+	  "grid_pos": {"x": 0, "z": 7},
+	  "rotation_y": 0
 	},
 	{
 	  "type": "Cavalry",
 	  "team": "player2",
-	  "grid_pos": {"x": 1, "z": 8},
-	  "rotation_y": 180
+	  "grid_pos": {"x": 1, "z": 7},
+	  "rotation_y": 0
 	},
 	{
 	  "type": "Artillery",
 	  "team": "player2",
-	  "grid_pos": {"x": 2, "z": 8},
-	  "rotation_y": 180
+	  "grid_pos": {"x": 2, "z": 7},
+	  "rotation_y": 0
 	}
   ]
 }

@@ -64,6 +64,8 @@ func setup_board_from_json(file_path: String) -> void:
 	if data.has("units"):
 		for unit_data in data["units"]:
 			spawn_unit_from_data(unit_data)
+			
+	print(grid_data)
 
 ## JSON内の1コマ分の辞書データからインスタンス化して配置
 func spawn_unit_from_data(unit_data: Dictionary) -> void:
@@ -115,10 +117,13 @@ func get_world_position_for_unit(grid_pos: Vector2i) -> Vector3:
 	if grid_map == null:
 		push_error("GridMapが指定されていません！")
 		return Vector3.ZERO
-		
+	
 	var cell_3d = Vector3i(grid_pos.x, 0, grid_pos.y) # 高さ(Y)は0とする
 	var local_pos = grid_map.map_to_local(cell_3d)    # マスの中心座標を取得
-	return grid_map.to_global(local_pos)              # ワールド座標に変換
+	var world_pos = grid_map.to_global(local_pos)
+	world_pos.y = grid_map.cell_size.y * 1
+	
+	return world_pos          # ワールド座標に変換
 
 # 3D空間の交点座標から、グリッド座標 (x, z) を取得
 func get_grid_pos_from_world(world_pos: Vector3) -> Vector2i:
@@ -172,7 +177,7 @@ func spawn_unit(unit_scene: PackedScene, grid_pos: Vector2i) -> Node:
 	# 3. コマのグリッド座標（データ）を更新
 	unit.grid_pos = grid_pos
 	
-	# 4. 【★ここです！】マスの中心のワールド座標を取得してコマの位置をセット
+	# 4. マスの中心のワールド座標を取得してコマの位置をセット
 	var world_pos = get_world_position_for_unit(grid_pos)
 	unit.global_position = world_pos
 	

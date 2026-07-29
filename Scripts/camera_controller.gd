@@ -12,10 +12,22 @@ extends Camera3D
 @export var min_height: float = 3.0             # 最低高度
 @export var max_height: float = 20.0            # 最高高度
 
+@export_group("参照")
+@export var grid_map: GridMap
 # ホイールボタン（中クリック）が押されているかどうかのフラグ
 var is_panning: bool = false
+var is_positioned: bool = false
+
+func _ready() -> void:
+	pass
 
 func _process(delta: float) -> void:
+	
+	if is_positioned == false:
+		global_position.x += float(grid_map.grid_width)/2 * grid_map.cell_size.x
+		global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 1.5
+		is_positioned = true
+	
 	# --------------------------------------------------
 	# 1. WASD (インプットマップ) による水平移動
 	# --------------------------------------------------
