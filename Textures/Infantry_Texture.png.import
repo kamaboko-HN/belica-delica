@@ -2,24 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hk8dcryi5hv0"
-path.s3tc="res://.godot/imported/Unit_UnitLineInfantryTexture.png-217a60b1cbdc27eaf10907f53353c79e.s3tc.ctex"
+uid="uid://cdy0fqdq855pw"
+path="res://.godot/imported/Infantry_Texture.png-41e536ffaec727b0cc4d2c97f5fc4c8a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-generator_parameters={
-"md5": "b49aff8d34990777e35069cfae57516c"
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://Models/Unit_UnitLineInfantryTexture.png"
-dest_files=["res://.godot/imported/Unit_UnitLineInfantryTexture.png-217a60b1cbdc27eaf10907f53353c79e.s3tc.ctex"]
+source_file="res://Textures/Infantry_Texture.png"
+dest_files=["res://.godot/imported/Infantry_Texture.png-41e536ffaec727b0cc4d2c97f5fc4c8a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -27,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -41,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

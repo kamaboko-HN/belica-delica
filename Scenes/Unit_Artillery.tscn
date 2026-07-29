@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bwl0yyll2vykk"]
+
+[ext_resource type="PackedScene" uid="uid://b0k10a441riyt" path="res://Models/UnitArtillery.glb" id="1_666ic"]
+
+[node name="Unit_Artillery" type="Node3D" unique_id=688976317]
+
+[node name="UnitArtillery" parent="." unique_id=1573544938 instance=ExtResource("1_666ic")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -0.7, 0, 0)

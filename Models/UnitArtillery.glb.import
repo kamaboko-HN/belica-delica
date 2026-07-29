@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dlb2ssbm1f3pj"
-path="res://.godot/imported/Unit.glb-c1d214d49440e4dca9ffb8ed746c58e1.scn"
+uid="uid://b0k10a441riyt"
+path="res://.godot/imported/UnitArtillery.glb-9e86cd6f788a25a6efe51a1e3e1eb5bb.scn"
 
 [deps]
 
-source_file="res://Models/Unit.glb"
-dest_files=["res://.godot/imported/Unit.glb-c1d214d49440e4dca9ffb8ed746c58e1.scn"]
+source_file="res://Models/UnitArtillery.glb"
+dest_files=["res://.godot/imported/UnitArtillery.glb-9e86cd6f788a25a6efe51a1e3e1eb5bb.scn"]
 
 [params]
 

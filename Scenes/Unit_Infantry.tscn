@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bggvlu3phhgp5"]
+
+[ext_resource type="PackedScene" uid="uid://daj2jkajqakbg" path="res://Models/UnitInfantry.glb" id="1_gndww"]
+
+[node name="Unit_Infantry" type="Node3D" unique_id=1546383641]
+
+[node name="UnitInfantry" parent="." unique_id=1164345338 instance=ExtResource("1_gndww")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -0.7, 2.225, 0)

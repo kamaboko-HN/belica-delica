@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://cunqe5ei8xm5j"]
+
+[ext_resource type="Script" uid="uid://prcs2sijtc1l" path="res://Scripts/test_1_MainGame.gd" id="1_3824k"]
+[ext_resource type="Script" uid="uid://ba1fh0714u7n" path="res://Scripts/camera_controller.gd" id="2_yvf4n"]
+[ext_resource type="MeshLibrary" uid="uid://b8luycn76fsuy" path="res://MeshLibrary/TestPlate_Library.tres" id="3_dmr4p"]
+[ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map_controller.gd" id="4_q28b7"]
+[ext_resource type="Script" uid="uid://dv5h8ixj3x4ul" path="res://Scripts/board_manager.gd" id="5_leet3"]
+[ext_resource type="PackedScene" uid="uid://bggvlu3phhgp5" path="res://Scenes/Unit_Infantry.tscn" id="6_dmr4p"]
+[ext_resource type="PackedScene" uid="uid://bg25ejwwu8aai" path="res://Scenes/Unit_Cavalry.tscn" id="7_q28b7"]
+[ext_resource type="PackedScene" uid="uid://bwl0yyll2vykk" path="res://Scenes/Unit_Artillery.tscn" id="8_leet3"]
+
+[node name="MainGame" type="Node3D" unique_id=367318072 node_paths=PackedStringArray("camera", "grid_map", "board_manager")]
+script = ExtResource("1_3824k")
+camera = NodePath("Camera3D")
+grid_map = NodePath("GridMap")
+board_manager = NodePath("BoardManager")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=394355467]
+transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 8, 1.7660542)
+current = true
+script = ExtResource("2_yvf4n")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
+transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.35183692, 0, 0, 0)
+
+[node name="GridMap" type="GridMap" parent="." unique_id=1672285133]
+mesh_library = ExtResource("3_dmr4p")
+script = ExtResource("4_q28b7")
+
+[node name="BoardManager" type="Node" parent="." unique_id=1475726337 node_paths=PackedStringArray("grid_map", "units_parent")]
+script = ExtResource("5_leet3")
+grid_map = NodePath("../GridMap")
+units_parent = NodePath("../Units")
+initial_board_json = "res://Data/9x11_test_board_setup.json"
+unit_infantry = ExtResource("6_dmr4p")
+unit_cavalry = ExtResource("7_q28b7")
+unit_artillery = ExtResource("8_leet3")
+
+[node name="Units" type="Node3D" parent="." unique_id=693559195]

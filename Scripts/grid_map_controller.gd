@@ -30,3 +30,4 @@ func generate_grid() -> void:
 func remove_box(cell_pos: Vector3i) -> void:
 	# INVALID_CELL_ITEM (-1) を指定すると削除になる
 	set_cell_item(cell_pos, INVALID_CELL_ITEM)
+	

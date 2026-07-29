@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btclmypo8qr73"
-path="res://.godot/imported/TestPlateTexture.png-5ad3b3ec9cec3783c5ef45680cb92dc5.ctex"
+uid="uid://btuc168edn3a"
+path="res://.godot/imported/Cavalry_Texture.png-07e5f6b9337833855f97123246f9d936.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Images/TestPlateTexture.png"
-dest_files=["res://.godot/imported/TestPlateTexture.png-5ad3b3ec9cec3783c5ef45680cb92dc5.ctex"]
+source_file="res://Textures/Cavalry_Texture.png"
+dest_files=["res://.godot/imported/Cavalry_Texture.png-07e5f6b9337833855f97123246f9d936.ctex"]
 
 [params]
 
