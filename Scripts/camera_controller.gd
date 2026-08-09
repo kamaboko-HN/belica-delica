@@ -1,5 +1,10 @@
 extends Camera3D
 
+@export_category("Player Side Setting")
+@export_enum("player1", "player2")
+var player: String = "player1"
+
+@export_category("Camera Settings")
 @export_group("Move Settings (WASD移動)")
 @export var keyboard_move_speed: float = 10.0   # WASD移動の速度
 
@@ -23,9 +28,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	
+	# 最初のカメラ位置
 	if is_positioned == false:
-		global_position.x += float(grid_map.grid_width)/2 * grid_map.cell_size.x
-		global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 1.5
+		if player == "player1":
+			global_position.x += float(grid_map.grid_width)/2 * grid_map.cell_size.x
+			global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 0.5
+		elif player == "player2":
+			global_position.x += float(grid_map.grid_width)/2 * grid_map.cell_size.x
+			global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 1.5
 		is_positioned = true
 	
 	# --------------------------------------------------

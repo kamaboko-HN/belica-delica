@@ -1,0 +1,32 @@
+{
+  "Basic_Unit_Moves": {
+	"Infantry": {
+	  "move_vectors": [
+		{"x": 0, "z": 1}
+	  ],
+	  "attack_range": 0,
+	  "rotation_step": 90,
+	  "can_rotate": true,
+	  "can_shooting": false
+	},
+	"Cavalry": {
+	  "move_vectors": [
+		{"x": 0, "z": 1},
+		{"x": 0, "z": 2}
+	  ],
+	  "attack_range": 0,
+	  "rotation_step": 90,
+	  "can_rotate": true,
+	  "can_shooting": false
+	},
+	"Artillery": {
+	  "move_vectors": [
+		{"x": 0, "z": 1}
+	  ],
+	  "attack_range": 3,
+	  "rotation_step": 90,
+	  "can_rotate": true,
+	  "can_shooting": true
+	}
+  }
+}

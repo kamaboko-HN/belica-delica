@@ -5,18 +5,39 @@
 [ext_resource type="MeshLibrary" uid="uid://b8luycn76fsuy" path="res://MeshLibrary/TestPlate_Library.tres" id="3_dmr4p"]
 [ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map_controller.gd" id="4_q28b7"]
 [ext_resource type="Script" uid="uid://dv5h8ixj3x4ul" path="res://Scripts/board_manager.gd" id="5_leet3"]
-[ext_resource type="PackedScene" uid="uid://bggvlu3phhgp5" path="res://Scenes/Unit_Infantry.tscn" id="6_dmr4p"]
-[ext_resource type="PackedScene" uid="uid://bg25ejwwu8aai" path="res://Scenes/Unit_Cavalry.tscn" id="7_q28b7"]
-[ext_resource type="PackedScene" uid="uid://bwl0yyll2vykk" path="res://Scenes/Unit_Artillery.tscn" id="8_leet3"]
+[ext_resource type="PackedScene" uid="uid://cdb6sxibii6hx" path="res://Scenes/Unit_Infantry.tscn" id="6_dmr4p"]
+[ext_resource type="PackedScene" uid="uid://0xbq08qxd56c" path="res://Scenes/Unit_Cavalry.tscn" id="7_q28b7"]
+[ext_resource type="PackedScene" uid="uid://8qe0aqerxx2l" path="res://Scenes/Unit_Artillery.tscn" id="8_leet3"]
 [ext_resource type="Script" uid="uid://d0ejth1bwpwdj" path="res://Scripts/unit_controller.gd" id="9_q28b7"]
+[ext_resource type="Script" uid="uid://bkalxf6fwv1sn" path="res://Scripts/button_controller.gd" id="10_leet3"]
+
+[sub_resource type="GDScript" id="GDScript_wuto1"]
+script/source = "extends Button
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
 
 [node name="MainGame" type="Node3D" unique_id=367318072]
 script = ExtResource("1_3824k")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map")]
-transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 13, 0)
+[node name="Player1Camera" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map")]
+transform = Transform3D(-1, 8.489925e-08, -2.0853253e-08, 0, 0.23853342, 0.97113425, 8.742278e-08, 0.97113425, -0.23853342, 0, 13, 0)
 current = true
 script = ExtResource("2_yvf4n")
+grid_map = NodePath("../GridMap")
+
+[node name="Player2Camera" type="Camera3D" parent="." unique_id=666352581 node_paths=PackedStringArray("grid_map")]
+transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 13, 0)
+script = ExtResource("2_yvf4n")
+player = "player2"
 grid_map = NodePath("../GridMap")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
@@ -37,6 +58,43 @@ unit_artillery = ExtResource("8_leet3")
 
 [node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager")]
 script = ExtResource("9_q28b7")
-camera = NodePath("../Camera3D")
+camera = NodePath("../Player1Camera")
 grid_map = NodePath("../GridMap")
 board_manager = NodePath("../BoardManager")
+unit_moves_json = "res://Data/Basic_Unit_Moves.json"
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
+follow_viewport_enabled = true
+
+[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10_leet3")
+game_main_script = NodePath("../..")
+exit_button = NodePath("ExitButton")
+change_player_button = NodePath("ChangePlayerButton")
+
+[node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -31.0
+offset_right = 119.0
+grow_vertical = 0
+offset_transform_enabled = true
+text = "Change Player
+"
+script = SubResource("GDScript_wuto1")
+
+[node name="ExitButton" type="Button" parent="CanvasLayer/Control" unique_id=1073593501]
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
+text = "X
+"
+script = SubResource("GDScript_wuto1")

@@ -1,8 +1,18 @@
-[gd_scene format=3 uid="uid://bwl0yyll2vykk"]
+[gd_scene format=3 uid="uid://8qe0aqerxx2l"]
 
 [ext_resource type="PackedScene" uid="uid://b0k10a441riyt" path="res://Models/UnitArtillery.glb" id="1_666ic"]
+[ext_resource type="PackedScene" uid="uid://bg07r0nh4icdv" path="res://Models/UnitArtillery2.glb" id="2_upmuf"]
+[ext_resource type="Script" uid="uid://banrd340u4v2e" path="res://Scripts/unit.gd" id="3_qx6fl"]
 
-[node name="Unit_Artillery" type="Node3D" unique_id=688976317]
+[node name="Unit_Artillery" type="Node3D" unique_id=688976317 node_paths=PackedStringArray("U1", "U2")]
+script = ExtResource("3_qx6fl")
+team = "player1"
+type = "Artillery"
+U1 = NodePath("UnitArtillery")
+U2 = NodePath("UnitArtillery2")
 
 [node name="UnitArtillery" parent="." unique_id=1573544938 instance=ExtResource("1_666ic")]
+transform = Transform3D(-3.4969112e-08, 0, 0.8, 0, 0.8, 0, -0.8, 0, -3.4969112e-08, 0, 0.2, 0.3)
+
+[node name="UnitArtillery2" parent="." unique_id=1710049633 instance=ExtResource("2_upmuf")]
 transform = Transform3D(-3.4969112e-08, 0, 0.8, 0, 0.8, 0, -0.8, 0, -3.4969112e-08, 0, 0.2, 0.3)

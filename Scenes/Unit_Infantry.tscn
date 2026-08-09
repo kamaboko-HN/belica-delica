@@ -1,8 +1,19 @@
-[gd_scene format=3 uid="uid://bggvlu3phhgp5"]
+[gd_scene format=3 uid="uid://cdb6sxibii6hx"]
 
 [ext_resource type="PackedScene" uid="uid://daj2jkajqakbg" path="res://Models/UnitInfantry.glb" id="1_gndww"]
+[ext_resource type="Script" uid="uid://banrd340u4v2e" path="res://Scripts/unit.gd" id="2_682g1"]
+[ext_resource type="PackedScene" uid="uid://bl7xwqgeufqyr" path="res://Models/UnitInfantry2.glb" id="3_f3fbu"]
 
-[node name="Unit_Infantry" type="Node3D" unique_id=1546383641]
+[node name="Unit_Infantry" type="Node3D" unique_id=1546383641 node_paths=PackedStringArray("U1", "U2")]
+script = ExtResource("2_682g1")
+team = "player1"
+type = "Infantry"
+U1 = NodePath("UnitInfantry")
+U2 = NodePath("UnitInfantry2")
 
 [node name="UnitInfantry" parent="." unique_id=1164345338 instance=ExtResource("1_gndww")]
 transform = Transform3D(-3.4969112e-08, 0, 0.8, 0, 0.8, 0, -0.8, 0, -3.4969112e-08, 0, 0.2, 0.3)
+
+[node name="UnitInfantry2" parent="." unique_id=897418313 instance=ExtResource("3_f3fbu")]
+transform = Transform3D(-3.4969112e-08, 0, 0.8, 0, 0.8, 0, -0.8, 0, -3.4969112e-08, 0, 0.2, 0.3)
+visible = false

@@ -92,7 +92,7 @@ func spawn_unit_from_data(unit_data: Dictionary) -> void:
 
 	# コマ側に team や type などのプロパティがあれば代入（任意）
 	if "team" in unit_instance:
-		unit_instance.team = team_name
+		unit_instance.set_team(team_name)
 	if "type" in unit_instance:
 		unit_instance.type = type_name
 
