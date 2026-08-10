@@ -68,3 +68,14 @@ func _rest_unit_controll_token(player: String) -> void:
 		player2_unit_controll_token = max_unit_controll_token
 	else:
 		return
+		
+func get_turn_player() -> String:
+	var player_names = turn_player.keys() # ["player1", "player2"]
+	var current_index = -1
+	
+	for i in range(player_names.size()):
+		if turn_player[player_names[i]] == true:
+			current_index = i
+			break
+			
+	return player_names[current_index]

@@ -1,15 +1,15 @@
 [gd_resource type="MeshLibrary" format=4 uid="uid://b8luycn76fsuy"]
 
-[ext_resource type="Texture2D" uid="uid://c082xyjrngk4t" path="res://Models/TestPlate_TestPlateTexture.png" id="1_85nxg"]
+[ext_resource type="Texture2D" uid="uid://bvvlwqjpear30" path="res://Models/BoardPlate_Texture.png" id="1_85nxg"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0lo3e"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6vshd"]
 resource_name = "Material"
 cull_mode = 2
 albedo_texture = ExtResource("1_85nxg")
 roughness = 0.5
 metadata/_gltf_primary_texture_coord = 0
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_iq5m3"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_5pc8m"]
 _surfaces = [{
 "aabb": AABB(-1, -1, -1, 2, 2, 2),
 "format": 34896613377,
@@ -23,15 +23,15 @@ _surfaces = [{
 }]
 blend_shape_mode = 0
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_85nxg"]
-resource_name = "TestPlate_Cube"
+[sub_resource type="ArrayMesh" id="ArrayMesh_70lnu"]
+resource_name = "BoardPlate_Cube"
 _surfaces = [{
 "aabb": AABB(-1, -1, -1, 2, 2, 2),
 "attribute_data": PackedByteArray("DQDx/0dVt6pHVfH/DQC3qg0AnKpHVWJVR1Wcqg0AYlW3qreq8f/x/7eq8f/x/7eqnKrx/2JVt6qcqreqYlXx/2JVnKqcqmJVnKqcqmJVYlW3qmJV8f+cqreqnKrx/2JV"),
 "format": 34896613399,
 "index_count": 36,
 "index_data": PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFAAXABUA"),
-"material": SubResource("StandardMaterial3D_0lo3e"),
+"material": SubResource("StandardMaterial3D_6vshd"),
 "name": "Material",
 "primitive": 3,
 "uv_scale": Vector4(0, 0, 0, 0),
@@ -39,7 +39,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("/////wAA//8AAP///////wAA//8AAP///////////////wAA////vwAA//////+//////////78AAAAA////vwAAAAD/////AAD//wAA//8AAP///////wAAAAAAAP//AAAAAAAAVNX//wAA//9U1f//AAAAAFTVAAAAAP//VNX//wAAAABU1f///////1TV/////wAAVNX//wAA//9U1QAAAAAAAP///////wAA//8AAP//AAD/////AAAAAP///3//v/9//7//f/+//3//v///////////////////////P/9//z//f/8//3//P/9/VFVUVVRVVFVUVVRVVFVUVaoqqiqqKqoqqiqqKqoqqir///9/////f////3////9/")
 }]
 blend_shape_mode = 0
-shadow_mesh = SubResource("ArrayMesh_iq5m3")
+shadow_mesh = SubResource("ArrayMesh_5pc8m")
 
 [sub_resource type="Image" id="Image_85nxg"]
 data = {
@@ -50,15 +50,15 @@ data = {
 "width": 64
 }
 
-[sub_resource type="ImageTexture" id="ImageTexture_jvlmk"]
+[sub_resource type="ImageTexture" id="ImageTexture_kdiuc"]
 image = SubResource("Image_85nxg")
 
 [resource]
 item/0/name = "Cube"
-item/0/mesh = SubResource("ArrayMesh_85nxg")
+item/0/mesh = SubResource("ArrayMesh_70lnu")
 item/0/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/0/mesh_cast_shadow = 1
 item/0/shapes = []
 item/0/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/0/navigation_layers = 1
-item/0/preview = SubResource("ImageTexture_jvlmk")
+item/0/preview = SubResource("ImageTexture_kdiuc")

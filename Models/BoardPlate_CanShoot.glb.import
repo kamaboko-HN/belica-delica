@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bl7xwqgeufqyr"
-path="res://.godot/imported/UnitInfantry2.glb-6cb8f16963711e1fad86238200f2d917.scn"
+uid="uid://c6e8gadskmv8s"
+path="res://.godot/imported/BoardPlate_CanShoot.glb-5be791897a003ee35fa35de4926764b3.scn"
 
 [deps]
 
-source_file="res://Models/UnitInfantry2.glb"
-dest_files=["res://.godot/imported/UnitInfantry2.glb-6cb8f16963711e1fad86238200f2d917.scn"]
+source_file="res://Models/BoardPlate_CanShoot.glb"
+dest_files=["res://.godot/imported/BoardPlate_CanShoot.glb-5be791897a003ee35fa35de4926764b3.scn"]
 
 [params]
 

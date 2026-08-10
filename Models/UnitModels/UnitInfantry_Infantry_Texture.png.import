@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbgw6y2526ptr"
-path.s3tc="res://.godot/imported/UnitInfantry_Infantry_Texture.png-5375f4f976e7aa93c0962f4d28453a60.s3tc.ctex"
+path.s3tc="res://.godot/imported/UnitInfantry_Infantry_Texture.png-870fc1013dfdb3dd5dcc703085b2ac23.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -14,8 +14,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://Models/UnitInfantry_Infantry_Texture.png"
-dest_files=["res://.godot/imported/UnitInfantry_Infantry_Texture.png-5375f4f976e7aa93c0962f4d28453a60.s3tc.ctex"]
+source_file="res://Models/UnitModels/UnitInfantry_Infantry_Texture.png"
+dest_files=["res://.godot/imported/UnitInfantry_Infantry_Texture.png-870fc1013dfdb3dd5dcc703085b2ac23.s3tc.ctex"]
 
 [params]
 

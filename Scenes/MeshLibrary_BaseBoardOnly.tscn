@@ -1,0 +1,102 @@
+[gd_scene format=3 uid="uid://cdrcssud1rho5"]
+
+[ext_resource type="Script" uid="uid://prcs2sijtc1l" path="res://Scripts/test_1_MainGame.gd" id="1_6qbo6"]
+[ext_resource type="Script" uid="uid://ba1fh0714u7n" path="res://Scripts/camera_controller.gd" id="2_7j2r6"]
+[ext_resource type="MeshLibrary" uid="uid://nkttraceuncr" path="res://MeshLibrary/BoardPlate_Library.tres" id="3_taxlf"]
+[ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map_controller.gd" id="4_h4bbf"]
+[ext_resource type="Script" uid="uid://dv5h8ixj3x4ul" path="res://Scripts/board_manager.gd" id="5_ule6h"]
+[ext_resource type="PackedScene" uid="uid://cdb6sxibii6hx" path="res://Scenes/Unit_Infantry.tscn" id="6_chpdr"]
+[ext_resource type="PackedScene" uid="uid://0xbq08qxd56c" path="res://Scenes/Unit_Cavalry.tscn" id="7_hydow"]
+[ext_resource type="PackedScene" uid="uid://8qe0aqerxx2l" path="res://Scenes/Unit_Artillery.tscn" id="8_hcj63"]
+[ext_resource type="Script" uid="uid://d0ejth1bwpwdj" path="res://Scripts/unit_controller.gd" id="9_nbmex"]
+[ext_resource type="Script" uid="uid://bkalxf6fwv1sn" path="res://Scripts/button_controller.gd" id="10_1acwo"]
+
+[sub_resource type="GDScript" id="GDScript_wuto1"]
+script/source = "extends Button
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
+
+[node name="MainGame" type="Node3D" unique_id=367318072]
+script = ExtResource("1_6qbo6")
+
+[node name="Player1Camera" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map", "game_main_script")]
+transform = Transform3D(-1, 8.489925e-08, -2.0853253e-08, 0, 0.23853342, 0.97113425, 8.742278e-08, 0.97113425, -0.23853342, 0, 13, 0)
+current = true
+script = ExtResource("2_7j2r6")
+grid_map = NodePath("../GridMap")
+game_main_script = NodePath("..")
+
+[node name="Player2Camera" type="Camera3D" parent="." unique_id=666352581 node_paths=PackedStringArray("grid_map", "game_main_script")]
+transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 13, 0)
+script = ExtResource("2_7j2r6")
+player = "player2"
+grid_map = NodePath("../GridMap")
+game_main_script = NodePath("..")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
+transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.35183692, 0, 0, 0)
+
+[node name="GridMap" type="GridMap" parent="." unique_id=1672285133]
+mesh_library = ExtResource("3_taxlf")
+script = ExtResource("4_h4bbf")
+metadata/_editor_floor_ = Vector3(0, 0, 0)
+
+[node name="BoardManager" type="Node" parent="." unique_id=1475726337 node_paths=PackedStringArray("grid_map", "units_parent")]
+script = ExtResource("5_ule6h")
+grid_map = NodePath("../GridMap")
+units_parent = NodePath("../Units")
+initial_board_json = "res://Data/9x11_test_board_setup.json"
+unit_infantry = ExtResource("6_chpdr")
+unit_cavalry = ExtResource("7_hydow")
+unit_artillery = ExtResource("8_hcj63")
+
+[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager")]
+script = ExtResource("9_nbmex")
+camera = NodePath("../Player1Camera")
+grid_map = NodePath("../GridMap")
+board_manager = NodePath("../BoardManager")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
+follow_viewport_enabled = true
+
+[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10_1acwo")
+game_main_script = NodePath("../..")
+exit_button = NodePath("ExitButton")
+change_player_button = NodePath("ChangePlayerButton")
+
+[node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -31.0
+offset_right = 119.0
+grow_vertical = 0
+offset_transform_enabled = true
+text = "Change Player
+"
+script = SubResource("GDScript_wuto1")
+
+[node name="ExitButton" type="Button" parent="CanvasLayer/Control" unique_id=1073593501]
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
+text = "X
+"
+script = SubResource("GDScript_wuto1")
