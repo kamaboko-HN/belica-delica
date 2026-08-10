@@ -1,0 +1,20 @@
+{
+	"Card_Data": {
+		"Sample_Card": {
+			"title": "sample card",
+			"desc": "sample text",
+			"img_path": "res://Card_Img/Sample_Card.png",
+			"require_formation": [
+				["AlliesInfantry", "Null", "Null"],
+				["Null", "AlliesAnyUnit", "Null"], 
+				["Null", "Null", "AlliesInfantry"]
+			],
+			"target_unit": "Infantry",
+			"effects": ["move_vectors"],
+			"move_vectors": [
+				{"x": -1, "z": 1}, 
+				{"x": 1, "z": 1}
+			]
+		}
+	}
+}

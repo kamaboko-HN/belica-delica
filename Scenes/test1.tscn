@@ -27,6 +27,7 @@ func _process(delta: float) -> void:
 
 [node name="MainGame" type="Node3D" unique_id=367318072]
 script = ExtResource("1_3824k")
+max_unit_controll_token = 1
 
 [node name="Player1Camera" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map")]
 transform = Transform3D(-1, 8.489925e-08, -2.0853253e-08, 0, 0.23853342, 0.97113425, 8.742278e-08, 0.97113425, -0.23853342, 0, 13, 0)
@@ -56,12 +57,13 @@ unit_infantry = ExtResource("6_dmr4p")
 unit_cavalry = ExtResource("7_q28b7")
 unit_artillery = ExtResource("8_leet3")
 
-[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager")]
+[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager", "game_main_script")]
 script = ExtResource("9_q28b7")
 camera = NodePath("../Player1Camera")
 grid_map = NodePath("../GridMap")
 board_manager = NodePath("../BoardManager")
-unit_moves_json = "res://Data/Basic_Unit_Moves.json"
+game_main_script = NodePath("..")
+unit_settings_json = "res://Data/Basic_Unit_Settings.json"
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
 follow_viewport_enabled = true
