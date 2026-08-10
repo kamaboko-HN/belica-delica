@@ -19,6 +19,7 @@ var player: String = "player1"
 
 @export_group("参照")
 @export var grid_map: GridMap
+@export var game_main_script:Node3D
 # ホイールボタン（中クリック）が押されているかどうかのフラグ
 var is_panning: bool = false
 var is_positioned: bool = false
@@ -41,59 +42,61 @@ func _process(delta: float) -> void:
 	# --------------------------------------------------
 	# 1. WASD (インプットマップ) による水平移動
 	# --------------------------------------------------
-	var input_dir = Vector3.ZERO
+	if player == game_main_script.get_current_turn_player():
+		var input_dir = Vector3.ZERO
 	
-	if Input.is_action_pressed("MoveCameraToFront"):
-		input_dir.z -= 1.0
-	if Input.is_action_pressed("MoveCameraToBack"):
-		input_dir.z += 1.0
-	if Input.is_action_pressed("MoveCameraToLeft"):
-		input_dir.x -= 1.0
-	if Input.is_action_pressed("MoveCameraToRight"):
-		input_dir.x += 1.0
+		if Input.is_action_pressed("MoveCameraToFront"):
+			input_dir.z -= 1.0
+		if Input.is_action_pressed("MoveCameraToBack"):
+			input_dir.z += 1.0
+		if Input.is_action_pressed("MoveCameraToLeft"):
+			input_dir.x -= 1.0
+		if Input.is_action_pressed("MoveCameraToRight"):
+			input_dir.x += 1.0
 
-	if input_dir != Vector3.ZERO:
-		input_dir = input_dir.normalized()
-		var move_vector = (transform.basis.x * input_dir.x + transform.basis.z * input_dir.z)
-		move_vector.y = 0.0  # Y方向（高さ）の移動をカット
-		global_position += move_vector.normalized() * keyboard_move_speed * delta
+		if input_dir != Vector3.ZERO:
+			input_dir = input_dir.normalized()
+			var move_vector = (transform.basis.x * input_dir.x + transform.basis.z * input_dir.z)
+			move_vector.y = 0.0  # Y方向（高さ）の移動をカット
+			global_position += move_vector.normalized() * keyboard_move_speed * delta
 
 func _unhandled_input(event: InputEvent) -> void:
 	# --------------------------------------------------
 	# 2. マウスホイール (インプットマップ) によるZoom
 	# --------------------------------------------------
-	if event.is_action_pressed("CameraZoomIn"):
-		zoom(-zoom_speed)
-	elif event.is_action_pressed("CameraZoomOut"):
-		zoom(zoom_speed)
+	if player == game_main_script.get_current_turn_player():
+		if event.is_action_pressed("CameraZoomIn"):
+			zoom(-zoom_speed)
+		elif event.is_action_pressed("CameraZoomOut"):
+			zoom(zoom_speed)
 
 	# --------------------------------------------------
 	# 3. ホイールボタン (中クリック) によるドラッグ水平移動
 	# --------------------------------------------------
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_MIDDLE:
-			is_panning = event.pressed
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_MIDDLE:
+				is_panning = event.pressed
 			
-	elif event is InputEventMouseMotion and is_panning:
-		# カメラの左右（X軸）と前後（Z軸）の向きを取得
-		var right_dir = transform.basis.x
-		var forward_dir = transform.basis.z
+		elif event is InputEventMouseMotion and is_panning:
+			# カメラの左右（X軸）と前後（Z軸）の向きを取得
+			var right_dir = transform.basis.x
+			var forward_dir = transform.basis.z
 		
-		# 高さ（Y成分）の影響を排除して水平なベクトルにする
-		right_dir.y = 0.0
-		forward_dir.y = 0.0
-		right_dir = right_dir.normalized()
-		forward_dir = forward_dir.normalized()
+			# 高さ（Y成分）の影響を排除して水平なベクトルにする
+			right_dir.y = 0.0
+			forward_dir.y = 0.0
+			right_dir = right_dir.normalized()
+			forward_dir = forward_dir.normalized()
 		
-		# マウスの上下移動（event.relative.y）を「画面の奥・手前（Z方向）」の移動に変換
-		var delta_pos = -event.relative.x * right_dir + -event.relative.y * forward_dir
-		global_position += delta_pos * pan_speed
+			# マウスの上下移動（event.relative.y）を「画面の奥・手前（Z方向）」の移動に変換
+			var delta_pos = -event.relative.x * right_dir + -event.relative.y * forward_dir
+			global_position += delta_pos * pan_speed
 
 	# --------------------------------------------------
 	# 4. トラックパッドの2本指スクロールによるZoom
 	# --------------------------------------------------
-	elif event is InputEventPanGesture:
-		zoom(event.delta.y * trackpad_zoom_speed)
+		elif event is InputEventPanGesture:
+			zoom(event.delta.y * trackpad_zoom_speed)
 
 ## ズーム制限付き実行関数
 func zoom(amount: float) -> void:

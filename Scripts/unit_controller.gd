@@ -95,7 +95,7 @@ func move_vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String)
 			
 	
 #######################################
-# ユニット選択							  #
+# ユニット選択						  #
 #######################################
 ## クリックされたユニットをチェックし、ターンプレイヤーのものなら selected_unit に代入する
 func select_unit(clicked_unit: Node) -> void:

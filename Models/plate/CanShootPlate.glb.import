@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b33tgpno6ee8o"
-path="res://.godot/imported/UnitCavalry.glb-a4cc51b41061fc6f14d42f05816673c6.scn"
+uid="uid://wtk1j3hjftac"
+path="res://.godot/imported/CanShootPlate.glb-5a98f2f3987c8f2865617a6afa784199.scn"
 
 [deps]
 
-source_file="res://Models/UnitCavalry.glb"
-dest_files=["res://.godot/imported/UnitCavalry.glb-a4cc51b41061fc6f14d42f05816673c6.scn"]
+source_file="res://Models/plate/CanShootPlate.glb"
+dest_files=["res://.godot/imported/CanShootPlate.glb-5a98f2f3987c8f2865617a6afa784199.scn"]
 
 [params]
 

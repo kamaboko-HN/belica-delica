@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drt3lpmwj22ha"
-path.s3tc="res://.godot/imported/UnitArtillery2_Artillery_Texture.png-919b2f4ae4b1795186bff5eddd0f3a9c.s3tc.ctex"
+uid="uid://h4hausmx47a8"
+path.s3tc="res://.godot/imported/CanMoveCanShootPlate_Texture.png-89f08b0ced87d5a0091860c3a112b5a2.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "6b3e05ff4ab07c9a4c7f51eb9f33ab87"
+"md5": "953bccc5264f848ac0e1a35b01838f7d"
 }
 
 [deps]
 
-source_file="res://Models/UnitArtillery2_Artillery_Texture.png"
-dest_files=["res://.godot/imported/UnitArtillery2_Artillery_Texture.png-919b2f4ae4b1795186bff5eddd0f3a9c.s3tc.ctex"]
+source_file="res://Models/plate/CanMoveCanShootPlate_Texture.png"
+dest_files=["res://.godot/imported/CanMoveCanShootPlate_Texture.png-89f08b0ced87d5a0091860c3a112b5a2.s3tc.ctex"]
 
 [params]
 

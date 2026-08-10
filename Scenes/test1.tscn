@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://prcs2sijtc1l" path="res://Scripts/test_1_MainGame.gd" id="1_3824k"]
 [ext_resource type="Script" uid="uid://ba1fh0714u7n" path="res://Scripts/camera_controller.gd" id="2_yvf4n"]
-[ext_resource type="MeshLibrary" uid="uid://b8luycn76fsuy" path="res://MeshLibrary/TestPlate_Library.tres" id="3_dmr4p"]
+[ext_resource type="MeshLibrary" uid="uid://bisdysqtvsmy0" path="res://MeshLibrary/BoardPlate_MeshLibrary.meshlib" id="3_leet3"]
 [ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map_controller.gd" id="4_q28b7"]
 [ext_resource type="Script" uid="uid://dv5h8ixj3x4ul" path="res://Scripts/board_manager.gd" id="5_leet3"]
 [ext_resource type="PackedScene" uid="uid://cdb6sxibii6hx" path="res://Scenes/Unit_Infantry.tscn" id="6_dmr4p"]
@@ -27,25 +27,26 @@ func _process(delta: float) -> void:
 
 [node name="MainGame" type="Node3D" unique_id=367318072]
 script = ExtResource("1_3824k")
-max_unit_controll_token = 1
 
-[node name="Player1Camera" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map")]
+[node name="Player1Camera" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map", "game_main_script")]
 transform = Transform3D(-1, 8.489925e-08, -2.0853253e-08, 0, 0.23853342, 0.97113425, 8.742278e-08, 0.97113425, -0.23853342, 0, 13, 0)
 current = true
 script = ExtResource("2_yvf4n")
 grid_map = NodePath("../GridMap")
+game_main_script = NodePath("..")
 
-[node name="Player2Camera" type="Camera3D" parent="." unique_id=666352581 node_paths=PackedStringArray("grid_map")]
+[node name="Player2Camera" type="Camera3D" parent="." unique_id=666352581 node_paths=PackedStringArray("grid_map", "game_main_script")]
 transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 13, 0)
 script = ExtResource("2_yvf4n")
 player = "player2"
 grid_map = NodePath("../GridMap")
+game_main_script = NodePath("..")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
 transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.35183692, 0, 0, 0)
 
 [node name="GridMap" type="GridMap" parent="." unique_id=1672285133]
-mesh_library = ExtResource("3_dmr4p")
+mesh_library = ExtResource("3_leet3")
 script = ExtResource("4_q28b7")
 
 [node name="BoardManager" type="Node" parent="." unique_id=1475726337 node_paths=PackedStringArray("grid_map", "units_parent")]

@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xhie0clvblma"
-path.s3tc="res://.godot/imported/UnitCavalry_Cavalry_Texture.png-48fea6d6b8fee630aabc71f34e541070.s3tc.ctex"
+uid="uid://0qoo8x8ta5tp"
+path.s3tc="res://.godot/imported/CanShootPlate_Texture.png-c8d368826524844c26d68c7e4e9e99dc.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "2bfeb070f308b8a4bc3e252742e7f69e"
+"md5": "953bccc5264f848ac0e1a35b01838f7d"
 }
 
 [deps]
 
-source_file="res://Models/UnitCavalry_Cavalry_Texture.png"
-dest_files=["res://.godot/imported/UnitCavalry_Cavalry_Texture.png-48fea6d6b8fee630aabc71f34e541070.s3tc.ctex"]
+source_file="res://Models/plate/CanShootPlate_Texture.png"
+dest_files=["res://.godot/imported/CanShootPlate_Texture.png-c8d368826524844c26d68c7e4e9e99dc.s3tc.ctex"]
 
 [params]
 

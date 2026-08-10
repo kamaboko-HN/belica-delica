@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://copiy5hrnqtqb"
-path.s3tc="res://.godot/imported/UnitCavalry2_Cavalry_Texture.png-0f697320b201a56298ed782d308446ae.s3tc.ctex"
+uid="uid://dw5h78wa5ja4b"
+path.s3tc="res://.godot/imported/CanMovePlate_Texture.png-5108eaf899f11a0f7d7b6ee724ce5847.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "2bfeb070f308b8a4bc3e252742e7f69e"
+"md5": "953bccc5264f848ac0e1a35b01838f7d"
 }
 
 [deps]
 
-source_file="res://Models/UnitCavalry2_Cavalry_Texture.png"
-dest_files=["res://.godot/imported/UnitCavalry2_Cavalry_Texture.png-0f697320b201a56298ed782d308446ae.s3tc.ctex"]
+source_file="res://Models/plate/CanMovePlate_Texture.png"
+dest_files=["res://.godot/imported/CanMovePlate_Texture.png-5108eaf899f11a0f7d7b6ee724ce5847.s3tc.ctex"]
 
 [params]
 

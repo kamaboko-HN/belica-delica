@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://deavx75pd1p7y"
-path.s3tc="res://.godot/imported/UnitInfantry2_Infantry_Texture.png-38e94952c4bf9f79273cdb660a21db15.s3tc.ctex"
+uid="uid://xhie0clvblma"
+path.s3tc="res://.godot/imported/UnitCavalry_Cavalry_Texture.png-d7e6a2f81af756c90141dbea66f2855d.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "fb6e5ffc3d1e1e0c272289180dee1a0f"
+"md5": "2bfeb070f308b8a4bc3e252742e7f69e"
 }
 
 [deps]
 
-source_file="res://Models/UnitInfantry2_Infantry_Texture.png"
-dest_files=["res://.godot/imported/UnitInfantry2_Infantry_Texture.png-38e94952c4bf9f79273cdb660a21db15.s3tc.ctex"]
+source_file="res://Models/unit/UnitCavalry_Cavalry_Texture.png"
+dest_files=["res://.godot/imported/UnitCavalry_Cavalry_Texture.png-d7e6a2f81af756c90141dbea66f2855d.s3tc.ctex"]
 
 [params]
 

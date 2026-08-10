@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b0k10a441riyt"
-path="res://.godot/imported/UnitArtillery.glb-9e86cd6f788a25a6efe51a1e3e1eb5bb.scn"
+uid="uid://5fuojxygve85"
+path="res://.godot/imported/CanMoveCanShootPlate.glb-0145c09b95c6ccaaf245087341831a90.scn"
 
 [deps]
 
-source_file="res://Models/UnitArtillery.glb"
-dest_files=["res://.godot/imported/UnitArtillery.glb-9e86cd6f788a25a6efe51a1e3e1eb5bb.scn"]
+source_file="res://Models/plate/CanMoveCanShootPlate.glb"
+dest_files=["res://.godot/imported/CanMoveCanShootPlate.glb-0145c09b95c6ccaaf245087341831a90.scn"]
 
 [params]
 
