@@ -97,26 +97,3 @@ func move_vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String)
 #######################################
 # ユニット選択						  #
 #######################################
-## クリックされたユニットをチェックし、ターンプレイヤーのものなら selected_unit に代入する
-func select_unit(clicked_unit: Node) -> void:
-	var current_turn_player = game_main_script.get_current_turn_player()
-	# クリック先が空（null）だった場合は選択解除
-	if clicked_unit == null:
-		deselect_unit()
-		return
-
-	# コマ側に "team" 変数が定義されているか確認して比較
-	if "team" in clicked_unit and clicked_unit.team == current_turn_player:
-		selected_unit = clicked_unit
-		print("ユニットを選択しました: ", selected_unit.name, " (所有: ", selected_unit.team, ")")
-		
-		# (任意) 選択時の見た目演出や移動範囲表示などをここで呼ぶ
-		# highlight_move_range(selected_unit)
-	else:
-		print("自分のユニットではありません (現在: ", current_turn_player, " / 対象: ", clicked_unit.get("team"), ")")
-
-## 選択解除処理
-func deselect_unit() -> void:
-	if selected_unit != null:
-		print("選択解除: ", selected_unit.name)
-		selected_unit = null

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cunqe5ei8xm5j"]
 
-[ext_resource type="Script" uid="uid://prcs2sijtc1l" path="res://Scripts/test_1_MainGame.gd" id="1_3824k"]
+[ext_resource type="Script" uid="uid://prcs2sijtc1l" path="res://Scripts/game_manager.gd" id="1_3824k"]
 [ext_resource type="Script" uid="uid://ba1fh0714u7n" path="res://Scripts/camera_controller.gd" id="2_yvf4n"]
 [ext_resource type="MeshLibrary" uid="uid://bisdysqtvsmy0" path="res://MeshLibrary/BoardPlate_MeshLibrary.meshlib" id="3_leet3"]
 [ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map_controller.gd" id="4_q28b7"]

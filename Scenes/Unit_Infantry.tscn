@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://cdb6sxibii6hx"]
 
-[ext_resource type="PackedScene" uid="uid://daj2jkajqakbg" path="res://Models/UnitInfantry.glb" id="1_gndww"]
+[ext_resource type="PackedScene" uid="uid://daj2jkajqakbg" path="res://Models/unit/UnitInfantry.glb" id="1_gndww"]
 [ext_resource type="Script" uid="uid://banrd340u4v2e" path="res://Scripts/unit.gd" id="2_682g1"]
-[ext_resource type="PackedScene" uid="uid://bl7xwqgeufqyr" path="res://Models/UnitInfantry2.glb" id="3_f3fbu"]
+[ext_resource type="PackedScene" uid="uid://bl7xwqgeufqyr" path="res://Models/unit/UnitInfantry2.glb" id="3_f3fbu"]
 
 [node name="Unit_Infantry" type="Node3D" unique_id=1546383641 node_paths=PackedStringArray("U1", "U2")]
 script = ExtResource("2_682g1")
