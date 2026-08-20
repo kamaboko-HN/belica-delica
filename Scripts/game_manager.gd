@@ -3,8 +3,7 @@ extends Node3D
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
 @export var max_unit_controll_point: int = 1
-var player1_unit_controll_point: int
-var player2_unit_controll_point: int
+var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 
 # カメラもプレイヤー名をキーにして辞書で管理するとスッキリします
 @onready var player_cameras: Dictionary = {
@@ -13,13 +12,14 @@ var player2_unit_controll_point: int
 }
 
 func _ready() -> void:
-	player1_unit_controll_point = max_unit_controll_point
-	player2_unit_controll_point = max_unit_controll_point
+	_rest_unit_controll_point("player1")
 	
 func _process(delta: float) -> void:
-	if player1_unit_controll_point < 1 or player2_unit_controll_point < 1:
+	# ターンプレイヤーのCPをチェック、1未満ならターンチェンジ
+	if unit_controll_point[get_current_turn_player()] < 1:
 		change_turn_player()
-	
+
+## 現在のターンプレイヤーを取得
 func get_current_turn_player() -> String:
 	var player_names = turn_player.keys()
 	
@@ -28,7 +28,6 @@ func get_current_turn_player() -> String:
 			return name  # 見つかったら直接返す
 			
 	return "None"  # 見つからなかった場合のデフォルト値
-
 
 ## ターンを切り替える関数
 func change_turn_player() -> void:
@@ -50,7 +49,7 @@ func change_turn_player() -> void:
 		turn_player[player_names[next_index]] = true
 		
 	_change_player_camera_to_turn_player()
-	_rest_unit_controll_token(player_names[current_index])
+	_rest_unit_controll_point(player_names[current_index])
 
 ## カメラを現在のターンプレイヤーに合わせる関数
 func _change_player_camera_to_turn_player() -> void:
@@ -59,11 +58,9 @@ func _change_player_camera_to_turn_player() -> void:
 		if player_cameras.has(player_name):
 			player_cameras[player_name].current = turn_player[player_name]
 
-## プレイヤーのユニットコントロールトークンをリセット
-func _rest_unit_controll_token(player: String) -> void:
-	if player == "player1":
-		player1_unit_controll_point = max_unit_controll_point
-	elif player == "player2":
-		player2_unit_controll_point = max_unit_controll_point
+## プレイヤーのユニットコントロールポイントをリセット
+func _rest_unit_controll_point(player: String) -> void:
+	if player in unit_controll_point.keys():
+		unit_controll_point[player] = max_unit_controll_point
 	else:
 		return

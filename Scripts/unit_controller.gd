@@ -3,7 +3,8 @@ extends Node3D
 @export var camera: Camera3D
 @export var grid_map: GridMap
 @export var board_manager: BoardManager
-@export var game_main_script:Node3D
+@export var game_main_script: Node3D
+@export var debug_label: Label
 
 @export_file("*.json") var unit_settings_json: String
 
@@ -93,7 +94,21 @@ func move_vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String)
 			
 	return move_vector
 			
+#######################################
+## ユニット選択						 ##
+#######################################
+func set_select_unit(unit: Node3D) -> void:
+	selected_unit = unit
+
+func get_selected_unit() -> Node3D:
+	return	selected_unit
 	
-#######################################
-# ユニット選択						  #
-#######################################
+
+func _on_unit_clicked(clicked_unit: Unit) -> void:
+	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
+	debug_label.text = "クリックされたユニット: " + str(clicked_unit.type) + " (チーム: " + str(clicked_unit.team) + ")"
+	# 手番の確認
+	if clicked_unit.team == game_main_script.get_current_turn_player():
+		set_select_unit(clicked_unit)
+	else:
+		print("相手ターンのため選択できません")

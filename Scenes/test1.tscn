@@ -58,12 +58,13 @@ unit_infantry = ExtResource("6_dmr4p")
 unit_cavalry = ExtResource("7_q28b7")
 unit_artillery = ExtResource("8_leet3")
 
-[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager", "game_main_script")]
+[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager", "game_main_script", "debug_label")]
 script = ExtResource("9_q28b7")
 camera = NodePath("../Player1Camera")
 grid_map = NodePath("../GridMap")
 board_manager = NodePath("../BoardManager")
 game_main_script = NodePath("..")
+debug_label = NodePath("../CanvasLayer/Control/DebugLabel")
 unit_settings_json = "res://Data/Basic_Unit_Settings.json"
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
@@ -76,6 +77,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("10_leet3")
 game_main_script = NodePath("../..")
 exit_button = NodePath("ExitButton")
@@ -101,3 +103,16 @@ offset_bottom = 8.0
 text = "X
 "
 script = SubResource("GDScript_wuto1")
+
+[node name="DebugLabel" type="Label" parent="CanvasLayer/Control" unique_id=117491090]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -23.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Debug"

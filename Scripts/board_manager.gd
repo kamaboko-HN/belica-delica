@@ -99,7 +99,7 @@ func spawn_unit_from_data(unit_data: Dictionary) -> void:
 	# 盤面データへの登録と3D位置の更新
 	register_unit_at(unit_instance, grid_pos)
 
-## コマを特定のマスの中心に設置し、辞書データに登録する関数
+## コマを特定のマスの中心に設置し、辞書データに登録、シグナルを接続する関数
 func register_unit_at(unit: Node, grid_pos: Vector2i) -> void:
 	# コマ側に grid_pos 変数があれば保持させる
 	if "grid_pos" in unit:
@@ -107,6 +107,8 @@ func register_unit_at(unit: Node, grid_pos: Vector2i) -> void:
 
 	# 辞書に登録
 	grid_data[grid_pos] = unit
+	if is_instance_valid(units_parent):
+		unit.unit_clicked.connect(units_parent._on_unit_clicked)
 
 	# 3Dワールド座標（マスの中心）に移動させる
 	unit.global_position = get_world_position_for_unit(grid_pos)
