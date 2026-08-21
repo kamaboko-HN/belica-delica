@@ -40,11 +40,11 @@ func rotate_grid_vector(vec: Vector2i, angle_deg: float) -> Vector2i:
 	
 	match norm_angle:
 		0:
-			return vec # そのまま（前＝+Z方向）
+			return Vector2i(-vec.x, -vec.y) # そのまま（前＝+Z方向）
 		90:
 			return Vector2i(-vec.y, vec.x) # 右向き
 		180:
-			return Vector2i(-vec.x, -vec.y) # 後ろ向き
+			return vec # 後ろ向き
 		270:
 			return Vector2i(vec.y, -vec.x) # 左向き
 		_:
@@ -94,21 +94,57 @@ func move_vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String)
 			
 	return move_vector
 			
+## 選択中（または指定された）ユニットが移動可能なマスのリスト（絶対座標）を取得
+func get_selected_unit_valid_move_positions(target_unit: Node3D = null) -> Array[Vector2i]:
+	# 引数が指定されていなければ、現在選択中の selected_unit を使用
+	var unit = target_unit if target_unit != null else selected_unit
+	
+	# ユニットが選択されていない場合は空の配列を返す
+	if not is_instance_valid(unit):
+		return []
+	
+	# 1. ユニットのチームに合わせて設定辞書を選択
+	var player_data: Dictionary = {}
+	if unit.team == "player1":
+		player_data = player1_unit_data
+	elif unit.team == "player2":
+		player_data = player2_unit_data
+	else:
+		push_warning("未知のチームです: " + str(unit.team))
+		return []
+
+	# 2. ユニットの兵種から相対移動ベクトルの配列を取得
+	var move_vectors: Array[Vector2i] = move_vectors_dict_to_array(player_data, unit.type)
+	if move_vectors.is_empty():
+		return []
+
+	# 3. ユニットの現在位置とY軸回転角度を取得[cite: 5]
+	var current_pos: Vector2i = unit.grid_pos
+	var rotation_deg: float = unit.rotation_degrees.y
+
+	# 4. 回転を考慮した移動先の絶対座標リストを計算して返す[cite: 2]
+	return get_valid_move_positions(current_pos, rotation_deg, move_vectors)
+
 #######################################
 ## ユニット選択						 ##
 #######################################
+
 func set_select_unit(unit: Node3D) -> void:
 	selected_unit = unit
+	
+	var valid_move_positions: Array[Vector2i] = get_selected_unit_valid_move_positions()
+	var move_status_dict = board_manager.unit_selected(unit, valid_move_positions)
 
 func get_selected_unit() -> Node3D:
 	return	selected_unit
 	
-
-func _on_unit_clicked(clicked_unit: Unit) -> void:
+## ユニットがクリックされたら選択中のユニットを設定
+func _on_unit_clicked(clicked_unit: Node3D) -> void:
 	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
 	debug_label.text = "クリックされたユニット: " + str(clicked_unit.type) + " (チーム: " + str(clicked_unit.team) + ")"
 	# 手番の確認
 	if clicked_unit.team == game_main_script.get_current_turn_player():
 		set_select_unit(clicked_unit)
+		
 	else:
 		print("相手ターンのため選択できません")

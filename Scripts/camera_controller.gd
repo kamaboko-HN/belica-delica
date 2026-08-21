@@ -33,10 +33,10 @@ func _process(delta: float) -> void:
 	if is_positioned == false:
 		if player == "player1":
 			global_position.x += float(grid_map.grid_width)/2 * grid_map.cell_size.x
-			global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 0.5
+			global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 1.5
 		elif player == "player2":
 			global_position.x += float(grid_map.grid_width)/2 * grid_map.cell_size.x
-			global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 1.5
+			global_position.z += float(grid_map.grid_height)/2 * grid_map.cell_size.z * 0.5
 		is_positioned = true
 	
 	# --------------------------------------------------

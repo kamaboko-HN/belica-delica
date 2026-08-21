@@ -29,14 +29,14 @@ func _process(delta: float) -> void:
 script = ExtResource("1_3824k")
 
 [node name="Player1Camera" type="Camera3D" parent="." unique_id=394355467 node_paths=PackedStringArray("grid_map", "game_main_script")]
-transform = Transform3D(-1, 8.489925e-08, -2.0853253e-08, 0, 0.23853342, 0.97113425, 8.742278e-08, 0.97113425, -0.23853342, 0, 13, 0)
+transform = Transform3D(1, 0, 0, 0, 0.23853342, 0.97113425, 0, -0.97113425, 0.23853342, 0, 13, 0)
 current = true
 script = ExtResource("2_yvf4n")
 grid_map = NodePath("../GridMap")
 game_main_script = NodePath("..")
 
 [node name="Player2Camera" type="Camera3D" parent="." unique_id=666352581 node_paths=PackedStringArray("grid_map", "game_main_script")]
-transform = Transform3D(1, 0, 0, 0, 0.23838344, 0.97117114, 0, -0.97117114, 0.23838344, 0, 13, 0)
+transform = Transform3D(-1, 8.4899256e-08, -2.0853255e-08, 0, 0.23853344, 0.9711343, 8.742278e-08, 0.9711343, -0.23853344, 0, 13, 0)
 script = ExtResource("2_yvf4n")
 player = "player2"
 grid_map = NodePath("../GridMap")

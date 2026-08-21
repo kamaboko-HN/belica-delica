@@ -34,9 +34,12 @@ func _ready() -> void:
 	else:
 		push_warning("initial_board_json が指定されていません。")
 		
-	
 
-## Jsonから初期配置をロード ==========================================================================
+###################################
+## 初期セット関数					 ##
+###################################
+
+## Jsonから初期配置をロード
 func setup_board_from_json(file_path: String) -> void:
 	if not FileAccess.file_exists(file_path):
 		push_error("JSONファイルが見つかりません: " + file_path)
@@ -74,30 +77,12 @@ func spawn_unit_from_data(unit_data: Dictionary) -> void:
 	var grid_pos = Vector2i(unit_data["grid_pos"]["x"], unit_data["grid_pos"]["z"])
 	var rot_y: float = unit_data.get("rotation_y", 0.0)
 
-	# 登録されているシーン（プレハブ）があるかチェック
-	if not unit_scenes.has(type_name) or unit_scenes[type_name] == null:
-		push_error("未登録のユニットタイプです: " + type_name)
-		return
+	# 作成した spawn_unit を呼び出すだけ！[cite: 3]
+	spawn_unit(type_name, grid_pos, team_name, rot_y)
 
-	# コマのインスタンス化
-	var unit_scene: PackedScene = unit_scenes[type_name]
-	var unit_instance = unit_scene.instantiate()
-
-	# 生成先の親ノードを指定（指定がなければ自分自身）
-	var parent_node = units_parent if units_parent != null else self
-	parent_node.add_child(unit_instance)
-
-	# 向き（Y軸回転）を適用
-	unit_instance.rotation_degrees.y = rot_y
-
-	# コマ側に team や type などのプロパティがあれば代入（任意）
-	if "team" in unit_instance:
-		unit_instance.set_team(team_name)
-	if "type" in unit_instance:
-		unit_instance.type = type_name
-
-	# 盤面データへの登録と3D位置の更新
-	register_unit_at(unit_instance, grid_pos)
+###################################
+## 新規ユニットの登録関数			 ##
+###################################
 
 ## コマを特定のマスの中心に設置し、辞書データに登録、シグナルを接続する関数
 func register_unit_at(unit: Node, grid_pos: Vector2i) -> void:
@@ -106,15 +91,20 @@ func register_unit_at(unit: Node, grid_pos: Vector2i) -> void:
 		unit.grid_pos = grid_pos
 
 	# 辞書に登録
-	grid_data[grid_pos] = unit
+	set_unit_at(grid_pos, unit)
+	
+	# シグナル接続(重複検証)
 	if is_instance_valid(units_parent):
 		unit.unit_clicked.connect(units_parent._on_unit_clicked)
 
 	# 3Dワールド座標（マスの中心）に移動させる
 	unit.global_position = get_world_position_for_unit(grid_pos)
 
-## コマ座標 <-> グリッド上座標 の変換関数 ==============================================================
-# グリッド座標 (x, z) から、コマを配置すべき 3D 空間のワールド座標を取得
+##############################################
+## ユニットの グリッド座標 <-> 空間座標 座標変換	##
+##############################################
+
+## グリッド座標 (x, z) から、コマを配置すべき 3D 空間のワールド座標を取得
 func get_world_position_for_unit(grid_pos: Vector2i) -> Vector3:
 	if grid_map == null:
 		push_error("GridMapが指定されていません！")
@@ -127,7 +117,7 @@ func get_world_position_for_unit(grid_pos: Vector2i) -> Vector3:
 	
 	return world_pos          # ワールド座標に変換
 
-# 3D空間の交点座標から、グリッド座標 (x, z) を取得
+## 3D空間の交点座標から、グリッド座標 (x, z) を取得
 func get_grid_pos_from_world(world_pos: Vector3) -> Vector2i:
 	if grid_map == null:
 		push_error("GridMapが指定されていません！")
@@ -137,21 +127,19 @@ func get_grid_pos_from_world(world_pos: Vector3) -> Vector2i:
 	var cell_3d = grid_map.local_to_map(local_pos)
 	return Vector2i(cell_3d.x, cell_3d.z)
 
-## コマの座標関連の関数 ===============================================================================
+###################################
+## ユニット管理関数				 ##
+###################################
 
-# マスにコマをセット
+## マスにユニットをセット
 func set_unit_at(grid_pos: Vector2i, unit: Node) -> void:
 	grid_data[grid_pos] = unit
 
-# マスのコマを取得
+## マスのユニットを取得
 func get_unit_at(grid_pos: Vector2i) -> Node:
 	return grid_data.get(grid_pos, null)
 
-# マスが空いているか
-func is_empty(grid_pos: Vector2i) -> bool:
-	return not grid_data.has(grid_pos) or grid_data[grid_pos] == null
-	
-## コマを移動させる処理 ===============================================================================
+## ユニットを移動させる処理 ===============================================================================
 func move_unit(unit: Node, target_grid_pos: Vector2i) -> void:
 	# 1. 裏側データの更新
 	set_unit_at(unit.grid_pos, null) # 元のマスを空に
@@ -168,22 +156,145 @@ func move_unit(unit: Node, target_grid_pos: Vector2i) -> void:
 	# 0.3秒かけて指定座標へなめらかに移動
 	tween.tween_property(unit, "global_position", target_world_pos, 0.3).set_trans(Tween.TRANS_SINE)
 	
-## 指定したグリッド座標 (x, z) にコマを配置する関数 =====================================================
-func spawn_unit(unit_scene: PackedScene, grid_pos: Vector2i) -> Node:
-	# 1. コマのインスタンス（実体）を生成
-	var unit = unit_scene.instantiate()
+## 指定した条件でユニットを生成・配置する関数
+func spawn_unit(type_name: String, grid_pos: Vector2i, team_name: String = "", rot_y: float = 0.0) -> Node:
+	# 1. シーン（プレハブ）の存在確認
+	if not unit_scenes.has(type_name) or unit_scenes[type_name] == null:
+		push_error("未登録のユニットタイプです: " + type_name)
+		return null
+
+	# 2. インスタンス化と親ノードへの追加
+	var unit_scene: PackedScene = unit_scenes[type_name]
+	var unit_instance = unit_scene.instantiate()
+	var parent_node = units_parent if units_parent != null else self
+	parent_node.add_child(unit_instance)
+
+	# 3. 向き（回転）と各種プロパティの設定
+	unit_instance.rotation_degrees.y = rot_y
+	if "team" in unit_instance and team_name != "":
+		unit_instance.set_team(team_name)
+	if "type" in unit_instance:
+		unit_instance.type = type_name
+
+	# 4. 盤面データへの登録・シグナル接続・3D位置の更新[cite: 3, 6]
+	register_unit_at(unit_instance, grid_pos)
 	
-	# 2. コマを入れる親ノード（例: $Units）に追加
-	$Units.add_child(unit)
+	return unit_instance
+
+## ユニットの Y軸回転角度からグリッド上の「前方向ベクトル」を取得するヘルパー関数
+func get_unit_forward_vector(unit: Node) -> Vector2i:
+	var norm_angle = posmod(int(round(unit.rotation_degrees.y)), 360)
+	match norm_angle:
+		0:
+			return Vector2i(0, 1)   # 前 (+Z方向)
+		90:
+			return Vector2i(-1, 0)  # 右 (-X方向)[cite: 2]
+		180:
+			return Vector2i(0, -1)  # 後ろ (-Z方向)[cite: 2]
+		270:
+			return Vector2i(1, 0)   # 左 (+X方向)[cite: 2]
+		_:
+			return Vector2i(0, 1)
+
+## AのユニットとBのユニットが互いに「正面で向かい合っているか」を判定する関数
+func is_facing_each_other(unit_a: Node, unit_b: Node) -> bool:
+	if not is_instance_valid(unit_a) or not is_instance_valid(unit_b):
+		return false
 	
-	# 3. コマのグリッド座標（データ）を更新
-	unit.grid_pos = grid_pos
+	var forward_a = get_unit_forward_vector(unit_a)
+	var forward_b = get_unit_forward_vector(unit_b)
 	
-	# 4. マスの中心のワールド座標を取得してコマの位置をセット
-	var world_pos = get_world_position_for_unit(grid_pos)
-	unit.global_position = world_pos
+	# お互いの前方向ベクトルが真逆（ベクトルを足すと Vector2i.ZERO）であれば向かい合っている
+	return (forward_a + forward_b) == Vector2i.ZERO
+
+## 指定したユニットの背面のマスに別のユニットが存在するかどうかを検証する関数
+func has_unit_behind(unit: Node) -> bool:
+	if not is_instance_valid(unit):
+		return false
+		
+	var forward = get_unit_forward_vector(unit)
+	var back_pos = unit.grid_pos - forward # 背面のマス座標
 	
-	# 5. board_data（辞書データ）に登録
-	grid_data[grid_pos] = unit
+	# 背面のマスが空でない（ユニットが存在する）かチェック
+	return not is_empty(back_pos)
+
+## 指定したマスが空いている（ユニットが存在しない）か判定する関数
+func is_empty(grid_pos: Vector2i) -> bool:
+	return not grid_data.has(grid_pos) or grid_data[grid_pos] == null
+
+###################################
+## グリッドマップのハイライト		 ##
+###################################
+
+## ステータスに応じたメッシュIDを分岐して配置する応用パターン
+func display_move_highlights_by_status(move_status_dict: Dictionary, height: int = 0) -> void:
+	if grid_map == null:
+		return
+
+	for grid_pos in move_status_dict.keys():
+		var status: String = move_status_dict[grid_pos]
+		var cell_3d = Vector3i(grid_pos.x, height, grid_pos.y)
+		
+		var item_id: int = 1 # デフォルト (メッシュライブラリ 01)
+		
+		match status:
+			"Movable":
+				item_id = 1 # 空きマス用のメッシュ ID
+			"ExistEnemyPushable":
+				item_id = 1 # 押し出し可能な敵用メッシュ ID
+			"ExistEnemyNotPushable":
+				item_id = 0 # 押し出し不可の敵用メッシュ ID
+			"ExistAlly":
+				item_id = 0 # 味方マス用メッシュ ID
+				
+		grid_map.change_box(cell_3d, item_id)
+
+## ハイライトをすべて消去
+func clear_move_highlights(move_status_dict: Dictionary, height: int = 0) -> void:
+	for grid_pos in move_status_dict.keys():
+		var cell_3d = Vector3i(grid_pos.x, height, grid_pos.y)
+		# INVALID_CELL_ITEM (-1) をセットすると指定マスのメッシュが消去されます[cite: 4]
+		grid_map.change_box(cell_3d, 0)
+
+###################################
+## コマが選択された時の処理          ##
+###################################
+
+## 選択されたユニットと移動可能座標リストを受け取り、マスごとの状態を判定した辞書を返す
+func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Vector2i]) -> Dictionary:
+	var move_status_dict: Dictionary = {} # キー: Vector2i (座標), 値: String (状態)
 	
-	return unit
+	if not is_instance_valid(selected_unit):
+		return move_status_dict
+		
+	for target_pos in valid_move_positions:
+		# 1. そのマスが空（ユニットがいない）場合
+		if is_empty(target_pos):
+			move_status_dict[target_pos] = "Movable"
+			continue
+			
+		var target_unit = get_unit_at(target_pos)
+		
+		# 2. そのマスに味方ユニットが存在する場合
+		if target_unit.team == selected_unit.team:
+			move_status_dict[target_pos] = "ExistAlly"
+			continue
+			
+		# 3. そのマスに敵ユニットが存在する場合
+		if target_unit.team != selected_unit.team:
+			var facing = is_facing_each_other(selected_unit, target_unit)
+			var behind_unit_exists = has_unit_behind(target_unit)
+			
+			# 正面で向かい合っており、かつ敵ユニットの背面に別のユニットが存在する場合 (押し出し不可 / 縦隊防御)[cite: 5]
+			if facing and behind_unit_exists:
+				move_status_dict[target_pos] = "ExistEnemyNotPushable"
+			else:
+				# 背面にユニットがいない（あるいは正面衝突でない）場合 (押し出し可能)[cite: 5]
+				move_status_dict[target_pos] = "ExistEnemyPushable"
+				
+	return move_status_dict
+
+func unit_selected(selected_unit: Node, valid_move_positions: Array[Vector2i]) -> Dictionary:
+	var move_status_dict = evaluate_move_positions(selected_unit, valid_move_positions)
+	display_move_highlights_by_status(move_status_dict)
+	return move_status_dict
