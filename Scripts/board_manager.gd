@@ -95,7 +95,7 @@ func register_unit_at(unit: Node, grid_pos: Vector2i) -> void:
 	
 	# シグナル接続(重複検証)
 	if is_instance_valid(units_parent):
-		unit.unit_clicked.connect(units_parent._on_unit_clicked)
+		unit.clicked.connect(units_parent._on_unit_clicked)
 
 	# 3Dワールド座標（マスの中心）に移動させる
 	unit.global_position = get_world_position_for_unit(grid_pos)
@@ -298,3 +298,28 @@ func unit_selected(selected_unit: Node, valid_move_positions: Array[Vector2i]) -
 	var move_status_dict = evaluate_move_positions(selected_unit, valid_move_positions)
 	display_move_highlights_by_status(move_status_dict)
 	return move_status_dict
+	
+###################################
+## マス目を選択する処理				 ##
+###################################
+
+## マウスカーソル位置の GridMap マス座標 (Vector2i) を取得する関数
+func get_clicked_grid_position(camera: Camera3D, mouse_position: Vector2) -> Vector2i:
+	if camera == null or grid_map == null:
+		return Vector2i(-1, -1)
+
+	# 1. カメラからマウスカーソル位置に向かう光線（Ray）を作成[cite: 4, 5]
+	var ray_length = 1000.0
+	var from = camera.project_ray_origin(mouse_position)
+	var to = from + camera.project_ray_normal(mouse_position) * ray_length
+
+	# 2. 3D物理空間でレイキャストを実行[cite: 4, 5]
+	var space_state = get_tree().root.get_world_3d().direct_space_state
+	var query = PhysicsRayQueryParameters3D.create(from, to)
+	var result = space_state.intersect_ray(query)
+
+	# 3. コリジョン（GridMap）に衝突した場合、そのワールド座標をマス座標に変換して返す[cite: 3, 4]
+	if result and result.has("position"):
+		return get_grid_pos_from_world(result.position)
+
+	return Vector2i(-1, -1) # クリック位置にマスが存在しない場合

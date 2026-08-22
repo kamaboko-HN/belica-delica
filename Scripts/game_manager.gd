@@ -30,6 +30,8 @@ func get_current_turn_player() -> String:
 	return "None"  # 見つからなかった場合のデフォルト値
 
 ## ターンを切り替える関数
+signal turn_changed(player: String)
+
 func change_turn_player() -> void:
 	# 現在のプレイヤーを見つけ、反転させる
 	var player_names = turn_player.keys() # ["player1", "player2"]
@@ -50,6 +52,7 @@ func change_turn_player() -> void:
 		
 	_change_player_camera_to_turn_player()
 	_rest_unit_controll_point(player_names[current_index])
+	turn_changed.emit(get_current_turn_player())
 
 ## カメラを現在のターンプレイヤーに合わせる関数
 func _change_player_camera_to_turn_player() -> void:

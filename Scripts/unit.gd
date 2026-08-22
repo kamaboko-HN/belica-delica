@@ -33,10 +33,10 @@ func set_team(new_team: String) -> void:
 		U2.show()
 
 ## 自身がクリックされたことを通知
-signal unit_clicked(unit: Node3D)
+signal clicked(unit: Node3D)
 
 func _on_area_3d_input_event(camera: Node, event: InputEvent, position: Vector3, normal: Vector3, shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		# GameManagerを直接知る必要はなく、叫ぶだけでOK
 		print("【デバッグ】Unit側でクリックを検知しました！")
-		unit_clicked.emit(self)
+		clicked.emit(self)

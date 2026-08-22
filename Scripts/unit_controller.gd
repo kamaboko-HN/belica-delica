@@ -12,6 +12,7 @@ var player1_unit_data: Dictionary
 var player2_unit_data: Dictionary
 
 var selected_unit: Node3D
+var selected_unit_move_status_dict: Dictionary
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -133,18 +134,30 @@ func set_select_unit(unit: Node3D) -> void:
 	selected_unit = unit
 	
 	var valid_move_positions: Array[Vector2i] = get_selected_unit_valid_move_positions()
-	var move_status_dict = board_manager.unit_selected(unit, valid_move_positions)
+	selected_unit_move_status_dict = board_manager.unit_selected(unit, valid_move_positions)
 
 func get_selected_unit() -> Node3D:
 	return	selected_unit
-	
+
 ## ユニットがクリックされたら選択中のユニットを設定
 func _on_unit_clicked(clicked_unit: Node3D) -> void:
 	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
 	debug_label.text = "クリックされたユニット: " + str(clicked_unit.type) + " (チーム: " + str(clicked_unit.team) + ")"
 	# 手番の確認
 	if clicked_unit.team == game_main_script.get_current_turn_player():
+		if selected_unit_move_status_dict != null  or selected_unit_move_status_dict != {}:
+			board_manager.clear_move_highlights(selected_unit_move_status_dict)
+		
 		set_select_unit(clicked_unit)
 		
 	else:
 		print("相手ターンのため選択できません")
+		
+######################################
+## ターンチェンジ						##
+######################################
+
+func _on_main_game_turn_changed(player: String) -> void:
+	if selected_unit_move_status_dict != null or selected_unit_move_status_dict != {}:
+		board_manager.clear_move_highlights(selected_unit_move_status_dict)
+		selected_unit_move_status_dict = {}
