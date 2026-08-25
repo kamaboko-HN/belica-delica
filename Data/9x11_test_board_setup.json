@@ -35,6 +35,12 @@
 	  "rotation_y": 180
 	},
 	{
+	  "type": "Cavalry",
+	  "team": "player2",
+	  "grid_pos": {"x": 1, "z": 0},
+	  "rotation_y": 180
+	},
+	{
 	  "type": "Artillery",
 	  "team": "player2",
 	  "grid_pos": {"x": 2, "z": 1},

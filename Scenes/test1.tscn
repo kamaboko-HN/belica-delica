@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://prcs2sijtc1l" path="res://Scripts/game_manager.gd" id="1_3824k"]
 [ext_resource type="Script" uid="uid://ba1fh0714u7n" path="res://Scripts/camera_controller.gd" id="2_yvf4n"]
-[ext_resource type="MeshLibrary" uid="uid://bisdysqtvsmy0" path="res://MeshLibrary/BoardPlate_MeshLibrary.meshlib" id="3_leet3"]
+[ext_resource type="MeshLibrary" uid="uid://xhjekuit755l" path="res://MeshLibrary/MeshLibrary_Board.meshlib" id="3_leet3"]
 [ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map_controller.gd" id="4_q28b7"]
 [ext_resource type="Script" uid="uid://dv5h8ixj3x4ul" path="res://Scripts/board_manager.gd" id="5_leet3"]
 [ext_resource type="PackedScene" uid="uid://cdb6sxibii6hx" path="res://Scenes/Unit_Infantry.tscn" id="6_dmr4p"]
@@ -117,6 +117,8 @@ grow_vertical = 0
 text = "Debug"
 
 [connection signal="turn_changed" from="." to="Units" method="_on_main_game_turn_changed"]
+[connection signal="cell_clicked" from="GridMap" to="Units" method="_on_grid_map_cell_clicked"]
 [connection signal="highlighted" from="BoardManager" to="Units" method="_on_board_manager_highlighted"]
 [connection signal="clear_highlights" from="Units" to="BoardManager" method="_on_units_clear_highlights"]
+[connection signal="move_unit" from="Units" to="BoardManager" method="_on_units_move_unit"]
 [connection signal="unit_selected" from="Units" to="BoardManager" method="_on_units_unit_selected"]

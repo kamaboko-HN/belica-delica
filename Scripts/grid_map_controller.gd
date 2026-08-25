@@ -7,9 +7,62 @@ extends GridMap
 @export_enum("Base Plate:0", "Can Move Plate:1", "Can Shoot Plate:2", "Can Move Can Shoot Plate:3")
 var item_id: int = 0      # MeshLibraryに登録したブロックのID
 
+## マスがクリックされた時に発火するシグナル（クリックされた Vector2i 座標を送る）
+signal cell_clicked(grid_pos: Vector2i)
+
 func _ready() -> void:
 	# 最初に全消去してきれいに並べ直す
 	generate_grid()
+
+######################################
+## クリック検知						##
+######################################
+
+func _unhandled_input(event: InputEvent) -> void:
+	# 左クリックイベントの判定
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		
+		var clicked_pos = get_clicked_grid_position(event.position)
+		print(clicked_pos)
+		
+		# 盤面内の有効なマスがクリックされていればシグナルを送信
+		if clicked_pos != Vector2i(-1, -1):
+			print("クリックされたマス座標: ", clicked_pos)
+			cell_clicked.emit(clicked_pos)
+
+## マウス位置からクリックされた GridMap マス座標 (Vector2i) を取得する関数
+func get_clicked_grid_position(mouse_position: Vector2) -> Vector2i:
+	# 現在アクティブ（current == true）なカメラをビューポートから自動取得
+	var camera = get_viewport().get_camera_3d()
+	print("processed debug")
+	if camera == null:
+		return Vector2i(-1, -1)
+
+	# 1. カメラからのレイ（光線）を作成
+	var ray_length = 1000.0
+	var from = camera.project_ray_origin(mouse_position)
+	var to = from + camera.project_ray_normal(mouse_position) * ray_length
+
+	# 2. 3D物理空間でレイキャストを実行
+	var space_state = get_world_3d().direct_space_state
+	var query = PhysicsRayQueryParameters3D.create(from, to)
+	var result = space_state.intersect_ray(query)
+	print(result)
+
+	# 3. 衝突箇所があれば GridMap 組み込みの local_to_map() でセル座標に変換
+	if result and result.has("position"):
+		var local_pos = to_local(result.position)
+		var cell_3d = local_to_map(local_pos)
+		
+		# 盤面サイズ内かどうかの判定
+		if cell_3d.x >= 0 and cell_3d.x < grid_width and cell_3d.z >= 0 and cell_3d.z < grid_height:
+			return Vector2i(cell_3d.x, cell_3d.z)
+
+	return Vector2i(-1, -1)
+
+######################################
+## グリッドの操作関数					##
+######################################
 
 ## 指定した範囲にグリッド状にブロックを敷き詰める関数
 func generate_grid() -> void:

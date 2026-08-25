@@ -223,12 +223,9 @@ func _on_unit_clicked(clicked_unit: Node3D) -> void:
 
 ######################## ハイライトシグナル帰還
 func _on_board_manager_highlighted(move_status_dict: Dictionary, shoot_status_dict: Dictionary = {}, merged_status_dict: Dictionary = {}) -> void:
-	if move_status_dict != {}:
-		selected_unit_move_status_dict = move_status_dict
-	if shoot_status_dict != {}:
-		selected_unit_shoot_status_dict = shoot_status_dict
-	if merged_status_dict != {}:
-		selected_unit_merged_status_dict = merged_status_dict
+	selected_unit_move_status_dict = move_status_dict
+	selected_unit_shoot_status_dict = shoot_status_dict
+	selected_unit_merged_status_dict = merged_status_dict
 		
 ######################## ハイライトリセットシグナル
 signal clear_highlights(highlight_dict: Dictionary)
@@ -241,7 +238,31 @@ func send_clear_highlights() -> void:
 	else:
 		print("status_dict not found")
 
+######################################
+## マス目の選択後						##
+######################################
+
+## マスがクリックされた時の処理
+signal move_unit(selected_unit: Node3D, target_pos: Vector2i)
+
+func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
+	# ユニットが選択されていない場合は何もしない
+	if not is_instance_valid(selected_unit):
+		return
+
+	# 移動可能範囲のリストを取得（または selected_unit_move_status_dict を参照）
+	var valid_moves = get_selected_unit_valid_move_positions()
+	
+	# クリックされたマスが移動可能範囲に含まれているか確認
+	if grid_pos in valid_moves:
+		print("選択中のユニットを移動します -> ", grid_pos)
+		# BoardManager などを通じて移動処理を実行
+		move_unit.emit(selected_unit, grid_pos)
 		
+		# ハイライト解除＆選択クリア
+		send_clear_highlights()
+		selected_unit = null
+
 ######################################
 ## ターンチェンジ						##
 ######################################

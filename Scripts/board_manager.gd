@@ -154,7 +154,7 @@ func get_unit_at(grid_pos: Vector2i) -> Node:
 	return grid_data.get(grid_pos, null)
 
 ## ユニットを移動させる処理 ===============================================================================
-func move_unit(unit: Node, target_grid_pos: Vector2i) -> void:
+func move_unit(unit: Node3D, target_grid_pos: Vector2i) -> void:
 	# 1. 裏側データの更新
 	set_unit_at(unit.grid_pos, null) # 元のマスを空に
 	unit.grid_pos = target_grid_pos
@@ -383,27 +383,9 @@ func _on_units_unit_selected(selected_unit: Node, valid_move_positions: Array[Ve
 		display_move_highlights_by_status(move_status_dict)
 		highlighted.emit(move_status_dict, {}, {})
 	
-###################################
-## マス目を選択する処理				 ##
-###################################
+###############################
+## ユニットの移動				 ##
+###############################
 
-## マウスカーソル位置の GridMap マス座標 (Vector2i) を取得する関数
-func get_clicked_grid_position(camera: Camera3D, mouse_position: Vector2) -> Vector2i:
-	if camera == null or grid_map == null:
-		return Vector2i(-1, -1)
-
-	# 1. カメラからマウスカーソル位置に向かう光線（Ray）を作成[cite: 4, 5]
-	var ray_length = 1000.0
-	var from = camera.project_ray_origin(mouse_position)
-	var to = from + camera.project_ray_normal(mouse_position) * ray_length
-
-	# 2. 3D物理空間でレイキャストを実行[cite: 4, 5]
-	var space_state = get_tree().root.get_world_3d().direct_space_state
-	var query = PhysicsRayQueryParameters3D.create(from, to)
-	var result = space_state.intersect_ray(query)
-
-	# 3. コリジョン（GridMap）に衝突した場合、そのワールド座標をマス座標に変換して返す[cite: 3, 4]
-	if result and result.has("position"):
-		return get_grid_pos_from_world(result.position)
-
-	return Vector2i(-1, -1) # クリック位置にマスが存在しない場合
+func _on_units_move_unit(selected_unit: Node3D, target_pos: Vector2i) -> void:
+	move_unit(selected_unit, target_pos)
