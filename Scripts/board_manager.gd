@@ -22,6 +22,20 @@ var unit_scenes: Dictionary = {}
 var grid_data: Dictionary = {} # キー: Vector2i(x, z), 値: Unitノード
 var board_size: Vector2i = Vector2i.ZERO
 
+var highlighted_grids: Array[Vector2i]
+
+enum GridStatus {
+	Movable,
+	ExistEnemyPushable,
+	ExistEnemyNotPushable,
+	ExistEnemyShootable,
+	ExistEnemyPushableShootable,
+	ExistAlly,
+	ExistAllyShootable,
+	Shootable,
+	MovableShootable
+}
+
 func _ready() -> void:
 	unit_scenes = {
 		"Infantry": unit_infantry,   # ※パスは実際のファイル位置に合わせてください
@@ -227,41 +241,52 @@ func is_empty(grid_pos: Vector2i) -> bool:
 ###################################
 
 ## ステータスに応じたメッシュIDを分岐して配置する応用パターン
-func display_move_highlights_by_status(move_status_dict: Dictionary, height: int = 0) -> void:
+func display_move_highlights_by_status(grid_status_dict: Dictionary, height: int = 0) -> void:
 	if grid_map == null:
 		return
 
-	for grid_pos in move_status_dict.keys():
-		var status: String = move_status_dict[grid_pos]
+	for grid_pos in grid_status_dict.keys():
+		var status: GridStatus = grid_status_dict[grid_pos]
 		var cell_3d = Vector3i(grid_pos.x, height, grid_pos.y)
 		
 		var item_id: int = 1 # デフォルト (メッシュライブラリ 01)
 		
 		match status:
-			"Movable":
+			GridStatus.Movable:
 				item_id = 1 # 空きマス用のメッシュ ID
-			"ExistEnemyPushable":
+			GridStatus.Shootable:
+				item_id = 2
+			GridStatus.ExistEnemyPushable:
 				item_id = 1 # 押し出し可能な敵用メッシュ ID
-			"ExistEnemyNotPushable":
+			GridStatus.ExistEnemyNotPushable:
 				item_id = 0 # 押し出し不可の敵用メッシュ ID
-			"ExistAlly":
+			GridStatus.ExistEnemyShootable:
+				item_id = 2
+			GridStatus.ExistAlly:
 				item_id = 0 # 味方マス用メッシュ ID
+			GridStatus.ExistAllyShootable:
+				item_id = 2
+			GridStatus.MovableShootable:
+				item_id = 3
 				
 		grid_map.change_box(cell_3d, item_id)
 
 ## ハイライトをすべて消去
-func clear_move_highlights(move_status_dict: Dictionary, height: int = 0) -> void:
-	for grid_pos in move_status_dict.keys():
+func clear_move_highlights(status_dict: Dictionary, height: int = 0) -> void:
+	for grid_pos in status_dict.keys():
 		var cell_3d = Vector3i(grid_pos.x, height, grid_pos.y)
 		# INVALID_CELL_ITEM (-1) をセットすると指定マスのメッシュが消去されます[cite: 4]
 		grid_map.change_box(cell_3d, 0)
+		
+func _on_units_clear_highlights(highlights_dict: Dictionary) -> void:
+	clear_move_highlights(highlights_dict)
 
 ###################################
 ## コマが選択された時の処理          ##
 ###################################
 
 ## 選択されたユニットと移動可能座標リストを受け取り、マスごとの状態を判定した辞書を返す
-func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Vector2i]) -> Dictionary:
+func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Vector2i], attack_with_move: bool) -> Dictionary:
 	var move_status_dict: Dictionary = {} # キー: Vector2i (座標), 値: String (状態)
 	
 	if not is_instance_valid(selected_unit):
@@ -270,14 +295,14 @@ func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Ve
 	for target_pos in valid_move_positions:
 		# 1. そのマスが空（ユニットがいない）場合
 		if is_empty(target_pos):
-			move_status_dict[target_pos] = "Movable"
+			move_status_dict[target_pos] = GridStatus.Movable
 			continue
 			
 		var target_unit = get_unit_at(target_pos)
 		
 		# 2. そのマスに味方ユニットが存在する場合
 		if target_unit.team == selected_unit.team:
-			move_status_dict[target_pos] = "ExistAlly"
+			move_status_dict[target_pos] = GridStatus.ExistAlly
 			continue
 			
 		# 3. そのマスに敵ユニットが存在する場合
@@ -286,18 +311,77 @@ func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Ve
 			var behind_unit_exists = has_unit_behind(target_unit)
 			
 			# 正面で向かい合っており、かつ敵ユニットの背面に別のユニットが存在する場合 (押し出し不可 / 縦隊防御)[cite: 5]
-			if facing and behind_unit_exists:
-				move_status_dict[target_pos] = "ExistEnemyNotPushable"
+			if (facing and behind_unit_exists) or attack_with_move == false:
+				move_status_dict[target_pos] = GridStatus.ExistEnemyNotPushable
 			else:
 				# 背面にユニットがいない（あるいは正面衝突でない）場合 (押し出し可能)[cite: 5]
-				move_status_dict[target_pos] = "ExistEnemyPushable"
+				move_status_dict[target_pos] = GridStatus.ExistEnemyPushable
 				
 	return move_status_dict
 
-func unit_selected(selected_unit: Node, valid_move_positions: Array[Vector2i]) -> Dictionary:
-	var move_status_dict = evaluate_move_positions(selected_unit, valid_move_positions)
-	display_move_highlights_by_status(move_status_dict)
-	return move_status_dict
+func evaluate_fire_coordinates(selected_unit: Node, valid_fire_positions: Array[Vector2i]) -> Dictionary:
+	var shoot_status_dict: Dictionary = {}
+	
+	if valid_fire_positions == []:
+		return shoot_status_dict
+			
+	if not is_instance_valid(selected_unit):
+		return shoot_status_dict
+		
+	for target_pos in valid_fire_positions:
+		if is_empty(target_pos):
+			shoot_status_dict[target_pos] = GridStatus.Shootable
+			continue
+		
+		var target_unit = get_unit_at(target_pos)
+		
+		if target_unit.team == selected_unit.team:
+			shoot_status_dict[target_pos] = GridStatus.ExistAllyShootable
+			continue
+			
+		# 3. そのマスに敵ユニットが存在する場合
+		if target_unit.team != selected_unit.team:
+			var facing = is_facing_each_other(selected_unit, target_unit)
+			var behind_unit_exists = has_unit_behind(target_unit)
+			
+			shoot_status_dict[target_pos] = GridStatus.ExistEnemyShootable
+			
+	return shoot_status_dict
+
+func merge_evaluate_result(move_status_dict: Dictionary, shoot_status_dict: Dictionary) -> Dictionary:
+	var merged_status_dict: Dictionary = {}
+	
+	for target_grid in shoot_status_dict:
+		if target_grid in move_status_dict:
+			
+			if move_status_dict[target_grid] == GridStatus.Movable:
+				merged_status_dict[target_grid] = GridStatus.MovableShootable
+				
+			elif move_status_dict[target_grid] == GridStatus.ExistAlly:
+				merged_status_dict[target_grid] = GridStatus.ExistAllyShootable
+				
+			elif move_status_dict[target_grid] == GridStatus.ExistEnemyPushable:
+				merged_status_dict[target_grid] = GridStatus.ExistEnemyPushableShootable
+			elif move_status_dict[target_grid] == GridStatus.ExistEnemyNotPushable:
+				merged_status_dict[target_grid] = GridStatus.ExistEnemyShootable
+		
+		else:
+			merged_status_dict[target_grid] = shoot_status_dict[target_grid]
+	
+	return merged_status_dict
+
+signal highlighted(move_status_dict: Dictionary, shoot_status_dict: Dictionary, merged_status_dict: Dictionary)
+
+func _on_units_unit_selected(selected_unit: Node, valid_move_positions: Array[Vector2i], valid_fire_positions: Array[Vector2i], attack_with_move: bool = true) -> void:
+	var move_status_dict = evaluate_move_positions(selected_unit, valid_move_positions, attack_with_move)
+	if valid_fire_positions != []:
+		var shoot_status_dict = evaluate_fire_coordinates(selected_unit, valid_fire_positions)
+		var merged_status_dict = merge_evaluate_result(move_status_dict, shoot_status_dict)
+		display_move_highlights_by_status(merged_status_dict)
+		highlighted.emit(move_status_dict, shoot_status_dict, merged_status_dict)
+	else:
+		display_move_highlights_by_status(move_status_dict)
+		highlighted.emit(move_status_dict, {}, {})
 	
 ###################################
 ## マス目を選択する処理				 ##

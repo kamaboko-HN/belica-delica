@@ -2,7 +2,6 @@ extends Node3D
 
 @export var camera: Camera3D
 @export var grid_map: GridMap
-@export var board_manager: BoardManager
 @export var game_main_script: Node3D
 @export var debug_label: Label
 
@@ -13,6 +12,13 @@ var player2_unit_data: Dictionary
 
 var selected_unit: Node3D
 var selected_unit_move_status_dict: Dictionary
+var selected_unit_shoot_status_dict: Dictionary
+var selected_unit_merged_status_dict: Dictionary
+
+enum DictType {
+	MoveVector,
+	FiringCoordinates
+}
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -23,12 +29,12 @@ func _process(delta: float) -> void:
 	pass
 
 ## コマの現在のグリッド位置と向き(Y軸回転角度)から、移動可能なマスのリストを返す
-func get_valid_move_positions(current_pos: Vector2i, rotation_deg: float, move_vectors: Array[Vector2i]) -> Array[Vector2i]:
+func get_valid_positions(current_pos: Vector2i, rotation_deg: float, vectors: Array[Vector2i]) -> Array[Vector2i]:
 	var valid_positions: Array[Vector2i] = []
 	
-	for move_dict in move_vectors:
+	for dict in vectors:
 		# コマの向き(Y軸回転)に合わせてベクトルを回転させる
-		var rotated_move = rotate_grid_vector(move_dict, rotation_deg)
+		var rotated_move = rotate_grid_vector(dict, rotation_deg)
 		var target_pos = current_pos + rotated_move
 		
 		valid_positions.append(target_pos)
@@ -77,23 +83,29 @@ func load_base_unit_settings(file_path: String) -> void:
 		player2_unit_data = data["Basic_Unit_Settings"].duplicate()
 
 ## ユニットデータ(セッティング)のmove_vectorを配列(Vector2i)に変換
-func move_vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String) -> Array[Vector2i]:
-	var move_vector: Array[Vector2i] = []
+func vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String, dict_type: DictType = DictType.MoveVector) -> Array[Vector2i]:
+	var vector: Array[Vector2i] = []
 	
 	if not player_unit_data.has(unit_type):
-		return move_vector
-
-	var move_vectors_dict: Dictionary = player_unit_data[unit_type].get("move_vectors", {})
+		return vector
+	
+	var vectors_dict = {}
+	match dict_type:
+		DictType.MoveVector:
+			vectors_dict = player_unit_data[unit_type].get("move_vectors", {})
+			
+		DictType.FiringCoordinates:
+			vectors_dict = player_unit_data[unit_type].get("firing_coordinates", {})
 	# キー（Basic, カード名など）でループし、配列ごとまとめて追加
-	for key in move_vectors_dict.keys():
-		var vector_list: Array = move_vectors_dict[key]
+	for key in vectors_dict.keys():
+		var vector_list: Array = vectors_dict[key]
 		for dict_vec in vector_list:
 			var vec = Vector2i(dict_vec["x"], dict_vec["z"])
 			
-			if not move_vector.has(vec):
-				move_vector.append(vec) # 配列同士を合体！
+			if not vector.has(vec):
+				vector.append(vec) # 配列同士を合体！
 			
-	return move_vector
+	return vector
 			
 ## 選択中（または指定された）ユニットが移動可能なマスのリスト（絶対座標）を取得
 func get_selected_unit_valid_move_positions(target_unit: Node3D = null) -> Array[Vector2i]:
@@ -115,26 +127,82 @@ func get_selected_unit_valid_move_positions(target_unit: Node3D = null) -> Array
 		return []
 
 	# 2. ユニットの兵種から相対移動ベクトルの配列を取得
-	var move_vectors: Array[Vector2i] = move_vectors_dict_to_array(player_data, unit.type)
+	var move_vectors: Array[Vector2i] = vectors_dict_to_array(player_data, unit.type, DictType.MoveVector)
 	if move_vectors.is_empty():
 		return []
 
-	# 3. ユニットの現在位置とY軸回転角度を取得[cite: 5]
+	# 3. ユニットの現在位置とY軸回転角度を取得
 	var current_pos: Vector2i = unit.grid_pos
 	var rotation_deg: float = unit.rotation_degrees.y
 
-	# 4. 回転を考慮した移動先の絶対座標リストを計算して返す[cite: 2]
-	return get_valid_move_positions(current_pos, rotation_deg, move_vectors)
+	# 4. 回転を考慮した移動先の絶対座標リストを計算して返す
+	return get_valid_positions(current_pos, rotation_deg, move_vectors)
 
+## 選択中（または指定された）ユニットが射撃可能なマスのリスト（絶対座標）を取得
+func get_selected_unit_valid_fire_positions(target_unit:Node3D = null) -> Array[Vector2i]:
+	# 引数が指定されていなければ、現在選択中の selected_unit を使用
+	var unit = target_unit if target_unit != null else selected_unit
+	
+	# ユニットが選択されていない場合は空の配列を返す
+	if not is_instance_valid(unit):
+		return []
+	
+	# 1. ユニットのチームに合わせて設定辞書を選択
+	var player_data: Dictionary = {}
+	if unit.team == "player1":
+		player_data = player1_unit_data
+	elif unit.team == "player2":
+		player_data = player2_unit_data
+	else:
+		push_warning("未知のチームです: " + str(unit.team))
+		return []
+	
+	if player_data[unit.type].get("can_fire") == false:
+		return []
+
+	# 2. ユニットの兵種から相対射撃座標の配列を取得
+	var fire_coordinates: Array[Vector2i] = vectors_dict_to_array(player_data, unit.type, DictType.FiringCoordinates)
+	if fire_coordinates.is_empty():
+		return []
+		
+	# 3. ユニットの現在位置とY軸回転角度を取得
+	var current_pos: Vector2i = unit.grid_pos
+	var rotation_deg: float = unit.rotation_degrees.y
+
+	# 4. 回転を考慮した移動先の絶対座標リストを計算して返す
+	return get_valid_positions(current_pos, rotation_deg, fire_coordinates)
+
+func get_selected_unit_attackable_with_move(target_unit:Node3D = null) -> bool:
+	var unit = target_unit if target_unit != null else selected_unit
+	
+	# ユニットが選択されていない場合は空の配列を返す
+	if not is_instance_valid(unit):
+		return false
+	
+	# 1. ユニットのチームに合わせて設定辞書を選択
+	var player_data: Dictionary = {}
+	if unit.team == "player1":
+		player_data = player1_unit_data
+	elif unit.team == "player2":
+		player_data = player2_unit_data
+	else:
+		push_warning("未知のチームです: " + str(unit.team))
+		return false
+	
+	return player_data[unit.type].get("attack_with_move")
+	
 #######################################
 ## ユニット選択						 ##
 #######################################
+
+signal unit_selected(unit: Node, valid_move_positions: Array[Vector2i], valid_fire_positions: Array[Vector2i], attack_with_move: bool)
 
 func set_select_unit(unit: Node3D) -> void:
 	selected_unit = unit
 	
 	var valid_move_positions: Array[Vector2i] = get_selected_unit_valid_move_positions()
-	selected_unit_move_status_dict = board_manager.unit_selected(unit, valid_move_positions)
+	var valid_fire_positions: Array[Vector2i] = get_selected_unit_valid_fire_positions()
+	unit_selected.emit(unit, valid_move_positions, valid_fire_positions, get_selected_unit_attackable_with_move())
 
 func get_selected_unit() -> Node3D:
 	return	selected_unit
@@ -146,12 +214,33 @@ func _on_unit_clicked(clicked_unit: Node3D) -> void:
 	# 手番の確認
 	if clicked_unit.team == game_main_script.get_current_turn_player():
 		if selected_unit_move_status_dict != null  or selected_unit_move_status_dict != {}:
-			board_manager.clear_move_highlights(selected_unit_move_status_dict)
+			send_clear_highlights()
 		
 		set_select_unit(clicked_unit)
 		
 	else:
 		print("相手ターンのため選択できません")
+
+######################## ハイライトシグナル帰還
+func _on_board_manager_highlighted(move_status_dict: Dictionary, shoot_status_dict: Dictionary = {}, merged_status_dict: Dictionary = {}) -> void:
+	if move_status_dict != {}:
+		selected_unit_move_status_dict = move_status_dict
+	if shoot_status_dict != {}:
+		selected_unit_shoot_status_dict = shoot_status_dict
+	if merged_status_dict != {}:
+		selected_unit_merged_status_dict = merged_status_dict
+		
+######################## ハイライトリセットシグナル
+signal clear_highlights(highlight_dict: Dictionary)
+
+func send_clear_highlights() -> void:
+	if selected_unit_merged_status_dict != {}:
+		clear_highlights.emit(selected_unit_merged_status_dict)
+	elif selected_unit_move_status_dict != {}:
+		clear_highlights.emit(selected_unit_move_status_dict)
+	else:
+		print("status_dict not found")
+
 		
 ######################################
 ## ターンチェンジ						##
@@ -159,5 +248,5 @@ func _on_unit_clicked(clicked_unit: Node3D) -> void:
 
 func _on_main_game_turn_changed(player: String) -> void:
 	if selected_unit_move_status_dict != null or selected_unit_move_status_dict != {}:
-		board_manager.clear_move_highlights(selected_unit_move_status_dict)
+		send_clear_highlights()
 		selected_unit_move_status_dict = {}

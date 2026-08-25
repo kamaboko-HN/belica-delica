@@ -58,11 +58,10 @@ unit_infantry = ExtResource("6_dmr4p")
 unit_cavalry = ExtResource("7_q28b7")
 unit_artillery = ExtResource("8_leet3")
 
-[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "board_manager", "game_main_script", "debug_label")]
+[node name="Units" type="Node3D" parent="." unique_id=693559195 node_paths=PackedStringArray("camera", "grid_map", "game_main_script", "debug_label")]
 script = ExtResource("9_q28b7")
 camera = NodePath("../Player1Camera")
 grid_map = NodePath("../GridMap")
-board_manager = NodePath("../BoardManager")
 game_main_script = NodePath("..")
 debug_label = NodePath("../CanvasLayer/Control/DebugLabel")
 unit_settings_json = "res://Data/Basic_Unit_Settings.json"
@@ -118,3 +117,6 @@ grow_vertical = 0
 text = "Debug"
 
 [connection signal="turn_changed" from="." to="Units" method="_on_main_game_turn_changed"]
+[connection signal="highlighted" from="BoardManager" to="Units" method="_on_board_manager_highlighted"]
+[connection signal="clear_highlights" from="Units" to="BoardManager" method="_on_units_clear_highlights"]
+[connection signal="unit_selected" from="Units" to="BoardManager" method="_on_units_unit_selected"]
