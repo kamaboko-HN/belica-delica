@@ -69,7 +69,7 @@ unit_settings_json = "res://Data/Basic_Unit_Settings.json"
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
 follow_viewport_enabled = true
 
-[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button")]
+[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button", "rotate_left_button", "rotate_right_button", "unit_controller")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -81,6 +81,9 @@ script = ExtResource("10_leet3")
 game_main_script = NodePath("../..")
 exit_button = NodePath("ExitButton")
 change_player_button = NodePath("ChangePlayerButton")
+rotate_left_button = NodePath("RotateLeftButton")
+rotate_right_button = NodePath("RotateRightButton")
+unit_controller = NodePath("../../Units")
 
 [node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385]
 layout_mode = 1
@@ -115,6 +118,36 @@ offset_top = -23.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "Debug"
+
+[node name="RotateLeftButton" type="Button" parent="CanvasLayer/Control" unique_id=1843920157]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -130.0
+offset_top = -48.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "↺ 左回転"
+
+[node name="RotateRightButton" type="Button" parent="CanvasLayer/Control" unique_id=702615384]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -48.0
+offset_right = 130.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "右回転 ↻"
 
 [connection signal="turn_changed" from="." to="Units" method="_on_main_game_turn_changed"]
 [connection signal="cell_clicked" from="GridMap" to="Units" method="_on_grid_map_cell_clicked"]

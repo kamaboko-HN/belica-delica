@@ -4,6 +4,7 @@
 	  "move_vectors": {
 		"Basic": [{"x": 0, "z": 1}]
 	  },
+	  "destroyable_side": ["right", "left", "behind"],
 	  "firing_coordinates":{},
 	  "rotation_step": 90,
 	  "can_rotate": true,
@@ -14,6 +15,7 @@
 	  "move_vectors": {
 		"Basic": [{"x": 0, "z": 1}, {"x": 0, "z": 2}]
 	  },
+	  "destroyable_side": ["right", "left", "behind"],
 	  "firing_coordinates":{},
 	  "rotation_step": 90,
 	  "can_rotate": true,
@@ -24,6 +26,7 @@
 	  "move_vectors": {
 		"Basic": [{"x": 0, "z": 1}]
 	  },
+	  "destroyable_side": ["front", "right", "left", "behind"],
 	  "firing_coordinates": {
 		"Basic": [{"x": 0, "z": 1}, {"x": 0, "z": 2}, {"x": 0, "z": 3}]
 	  },

@@ -30,6 +30,8 @@ enum GridStatus {
 	ExistEnemyNotPushable,
 	ExistEnemyShootable,
 	ExistEnemyPushableShootable,
+	ExistEnemyDestroyable,
+	ExistEnemyDestroyableShootable,
 	ExistAlly,
 	ExistAllyShootable,
 	Shootable,
@@ -199,12 +201,13 @@ func spawn_unit(type_name: String, grid_pos: Vector2i, team_name: String = "", r
 func get_unit_forward_vector(unit: Node) -> Vector2i:
 	var norm_angle = posmod(int(round(unit.rotation_degrees.y)), 360)
 	match norm_angle:
+		# unit_controller.rotate_grid_vector() で前方 (0, 1) を回転させた結果と一致させる
 		0:
-			return Vector2i(0, 1)   # 前 (+Z方向)
+			return Vector2i(0, -1)  # 前 (-Z方向)
 		90:
 			return Vector2i(-1, 0)  # 右 (-X方向)[cite: 2]
 		180:
-			return Vector2i(0, -1)  # 後ろ (-Z方向)[cite: 2]
+			return Vector2i(0, 1)   # 後ろ (+Z方向)
 		270:
 			return Vector2i(1, 0)   # 左 (+X方向)[cite: 2]
 		_:
@@ -236,6 +239,45 @@ func has_unit_behind(unit: Node) -> bool:
 func is_empty(grid_pos: Vector2i) -> bool:
 	return not grid_data.has(grid_pos) or grid_data[grid_pos] == null
 
+## 移動元から移動先までの直線経路上（両端を除く）にユニットが居るか判定する関数
+## (0, 2) や (2, 2) のように同じ方向へ複数マス進むベクトルが対象。(1, 2) のような桂馬型は飛び越えとして扱う
+func is_path_blocked(from_pos: Vector2i, to_pos: Vector2i) -> bool:
+	var diff = to_pos - from_pos
+	var steps = _gcd(absi(diff.x), absi(diff.y))
+	if steps <= 1:
+		return false
+
+	var step = diff / steps # 1マス分の進行方向
+	for i in range(1, steps):
+		if not is_empty(from_pos + step * i):
+			return true
+	return false
+
+## 最大公約数
+func _gcd(a: int, b: int) -> int:
+	while b != 0:
+		var t = b
+		b = a % b
+		a = t
+	return a
+
+## 指定したマスが盤面内か判定する関数
+func is_in_board(grid_pos: Vector2i) -> bool:
+	return grid_pos.x >= 0 and grid_pos.x < board_size.x and grid_pos.y >= 0 and grid_pos.y < board_size.y
+
+## ユニットを背面のマスへ押し出す関数（盤外へ押し出された場合は撃破）
+func push_unit(unit: Node3D) -> void:
+	var push_pos = unit.grid_pos - get_unit_forward_vector(unit)
+	if is_in_board(push_pos):
+		move_unit(unit, push_pos)
+	else:
+		destroy_unit(unit)
+
+## ユニットを盤面から除去する関数
+func destroy_unit(unit: Node3D) -> void:
+	set_unit_at(unit.grid_pos, null)
+	unit.queue_free()
+
 ###################################
 ## グリッドマップのハイライト		 ##
 ###################################
@@ -260,6 +302,8 @@ func display_move_highlights_by_status(grid_status_dict: Dictionary, height: int
 				item_id = 1 # 押し出し可能な敵用メッシュ ID
 			GridStatus.ExistEnemyNotPushable:
 				item_id = 0 # 押し出し不可の敵用メッシュ ID
+			GridStatus.ExistEnemyDestroyable:
+				item_id = 1 # 撃破可能な敵用メッシュ ID
 			GridStatus.ExistEnemyShootable:
 				item_id = 2
 			GridStatus.ExistAlly:
@@ -293,6 +337,10 @@ func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Ve
 		return move_status_dict
 		
 	for target_pos in valid_move_positions:
+		# 0. 手前のマスに他のユニットが居る場合は、そこから先へは移動できない（判定対象から除外）
+		if is_path_blocked(selected_unit.grid_pos, target_pos):
+			continue
+
 		# 1. そのマスが空（ユニットがいない）場合
 		if is_empty(target_pos):
 			move_status_dict[target_pos] = GridStatus.Movable
@@ -307,17 +355,40 @@ func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Ve
 			
 		# 3. そのマスに敵ユニットが存在する場合
 		if target_unit.team != selected_unit.team:
-			var facing = is_facing_each_other(selected_unit, target_unit)
-			var behind_unit_exists = has_unit_behind(target_unit)
-			
-			# 正面で向かい合っており、かつ敵ユニットの背面に別のユニットが存在する場合 (押し出し不可 / 縦隊防御)[cite: 5]
-			if (facing and behind_unit_exists) or attack_with_move == false:
-				move_status_dict[target_pos] = GridStatus.ExistEnemyNotPushable
-			else:
-				# 背面にユニットがいない（あるいは正面衝突でない）場合 (押し出し可能)[cite: 5]
-				move_status_dict[target_pos] = GridStatus.ExistEnemyPushable
-				
+			move_status_dict[target_pos] = evaluate_enemy_contact(selected_unit, target_unit, attack_with_move)
+
 	return move_status_dict
+
+## 敵ユニットのマスへ移動攻撃した時の結果（押し出し / 撃破 / 移動不可）を判定する関数
+func evaluate_enemy_contact(selected_unit: Node, target_unit: Node, attack_with_move: bool) -> GridStatus:
+	# 移動攻撃不可の兵科（砲兵）は敵の居るマスへ移動できない
+	if not attack_with_move:
+		return GridStatus.ExistEnemyNotPushable
+
+	# 攻撃を受ける面が、敵ユニット設定の撃破可能な面 (destroyable_side) に含まれていれば撃破
+	var hit_side = get_hit_side(target_unit, selected_unit.grid_pos)
+	var destroyable_sides: Array = units_parent.get_unit_data(target_unit).get("destroyable_side", [])
+	if hit_side in destroyable_sides:
+		return GridStatus.ExistEnemyDestroyable
+
+	# 正面から攻撃した場合は押し出し。背面に別のユニットが存在すれば押し出し不可 (縦隊防御)[cite: 5]
+	if hit_side != "front" or has_unit_behind(target_unit):
+		return GridStatus.ExistEnemyNotPushable
+	return GridStatus.ExistEnemyPushable
+
+## 攻撃元のマスから見て、ユニットのどの面に攻撃が当たるかを返す関数 ("front", "behind", "right", "left")
+## 斜めからの攻撃は前後を優先する
+func get_hit_side(unit: Node, attacker_pos: Vector2i) -> String:
+	var diff = attacker_pos - unit.grid_pos
+	var forward = get_unit_forward_vector(unit)
+	var right = Vector2i(-forward.y, forward.x) # 前方向を時計回りに90度回したもの
+
+	var forward_amount = diff.x * forward.x + diff.y * forward.y
+	var right_amount = diff.x * right.x + diff.y * right.y
+
+	if absi(forward_amount) >= absi(right_amount):
+		return "front" if forward_amount > 0 else "behind"
+	return "right" if right_amount > 0 else "left"
 
 func evaluate_fire_coordinates(selected_unit: Node, valid_fire_positions: Array[Vector2i]) -> Dictionary:
 	var shoot_status_dict: Dictionary = {}
@@ -362,6 +433,8 @@ func merge_evaluate_result(move_status_dict: Dictionary, shoot_status_dict: Dict
 				
 			elif move_status_dict[target_grid] == GridStatus.ExistEnemyPushable:
 				merged_status_dict[target_grid] = GridStatus.ExistEnemyPushableShootable
+			elif move_status_dict[target_grid] == GridStatus.ExistEnemyDestroyable:
+				merged_status_dict[target_grid] = GridStatus.ExistEnemyDestroyableShootable
 			elif move_status_dict[target_grid] == GridStatus.ExistEnemyNotPushable:
 				merged_status_dict[target_grid] = GridStatus.ExistEnemyShootable
 		
@@ -388,4 +461,13 @@ func _on_units_unit_selected(selected_unit: Node, valid_move_positions: Array[Ve
 ###############################
 
 func _on_units_move_unit(selected_unit: Node3D, target_pos: Vector2i) -> void:
+	# 移動先に敵ユニットが居る場合は、先に撃破または押し出してマスを空ける
+	# (move_unit シグナルは移動攻撃可能な場合のみ届くため attack_with_move は true)
+	if not is_empty(target_pos):
+		var target_unit = get_unit_at(target_pos)
+		match evaluate_enemy_contact(selected_unit, target_unit, true):
+			GridStatus.ExistEnemyDestroyable:
+				destroy_unit(target_unit)
+			GridStatus.ExistEnemyPushable:
+				push_unit(target_unit)
 	move_unit(selected_unit, target_pos)

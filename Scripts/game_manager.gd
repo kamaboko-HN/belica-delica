@@ -51,7 +51,7 @@ func change_turn_player() -> void:
 		turn_player[player_names[next_index]] = true
 		
 	_change_player_camera_to_turn_player()
-	_rest_unit_controll_point(player_names[current_index])
+	_rest_unit_controll_point(get_current_turn_player()) # 新しいターンプレイヤーのCPをリセット
 	turn_changed.emit(get_current_turn_player())
 
 ## カメラを現在のターンプレイヤーに合わせる関数
@@ -67,3 +67,8 @@ func _rest_unit_controll_point(player: String) -> void:
 		unit_controll_point[player] = max_unit_controll_point
 	else:
 		return
+
+## プレイヤーのユニットコントロールポイントを消費（1未満になると _process でターンチェンジ）
+func consume_unit_controll_point(player: String, amount: int = 1) -> void:
+	if player in unit_controll_point.keys():
+		unit_controll_point[player] -= amount

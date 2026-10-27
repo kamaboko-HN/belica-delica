@@ -82,6 +82,19 @@ func load_base_unit_settings(file_path: String) -> void:
 		player1_unit_data = data["Basic_Unit_Settings"].duplicate()
 		player2_unit_data = data["Basic_Unit_Settings"].duplicate()
 
+## ユニットのチーム・兵科に対応する設定辞書を取得
+func get_unit_data(unit: Node) -> Dictionary:
+	var player_data: Dictionary = {}
+	if unit.team == "player1":
+		player_data = player1_unit_data
+	elif unit.team == "player2":
+		player_data = player2_unit_data
+	else:
+		push_warning("未知のチームです: " + str(unit.team))
+		return {}
+
+	return player_data.get(unit.type, {})
+
 ## ユニットデータ(セッティング)のmove_vectorを配列(Vector2i)に変換
 func vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String, dict_type: DictType = DictType.MoveVector) -> Array[Vector2i]:
 	var vector: Array[Vector2i] = []
@@ -207,6 +220,13 @@ func set_select_unit(unit: Node3D) -> void:
 func get_selected_unit() -> Node3D:
 	return	selected_unit
 
+signal unit_deselected
+
+## ユニットの選択を解除
+func deselect_unit() -> void:
+	selected_unit = null
+	unit_deselected.emit()
+
 ## ユニットがクリックされたら選択中のユニットを設定
 func _on_unit_clicked(clicked_unit: Node3D) -> void:
 	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
@@ -253,15 +273,52 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 	# 移動可能範囲のリストを取得（または selected_unit_move_status_dict を参照）
 	var valid_moves = get_selected_unit_valid_move_positions()
 	
+	# 移動できるのは空きマスか、押し出し / 撃破可能な敵が居るマスのみ
+	var status = selected_unit_move_status_dict.get(grid_pos)
+	var can_enter = status in [
+		BoardManager.GridStatus.Movable,
+		BoardManager.GridStatus.ExistEnemyPushable,
+		BoardManager.GridStatus.ExistEnemyDestroyable,
+	]
+
 	# クリックされたマスが移動可能範囲に含まれているか確認
-	if grid_pos in valid_moves:
+	if grid_pos in valid_moves and can_enter:
 		print("選択中のユニットを移動します -> ", grid_pos)
 		# BoardManager などを通じて移動処理を実行
 		move_unit.emit(selected_unit, grid_pos)
 		
 		# ハイライト解除＆選択クリア
 		send_clear_highlights()
-		selected_unit = null
+		deselect_unit()
+
+######################################
+## ユニットの回転						##
+######################################
+
+## 選択中のユニットを回転させる (direction: 1 = 左回転, -1 = 右回転)
+func rotate_selected_unit(direction: int) -> void:
+	if not is_instance_valid(selected_unit):
+		return
+
+	# 1. ユニットの設定を取得
+	var unit_data: Dictionary = get_unit_data(selected_unit)
+	if not unit_data.get("can_rotate", false):
+		print("このユニットは回転できません")
+		return
+
+	# 2. rotation_step 分だけ回転 (Y軸の正回転 = 上から見て反時計回り = ユニットから見て左)
+	var step: float = unit_data.get("rotation_step", 90)
+	selected_unit.rotation_degrees.y = posmod(int(round(selected_unit.rotation_degrees.y + step * direction)), 360)
+
+	# 3. 1回転ごとに行動を消費
+	game_main_script.consume_unit_controll_point(selected_unit.team)
+
+	# 4. 向きが変わったのでハイライトを更新（行動が残っていなければ選択解除）
+	send_clear_highlights()
+	if game_main_script.unit_controll_point[selected_unit.team] > 0:
+		set_select_unit(selected_unit)
+	else:
+		deselect_unit()
 
 ######################################
 ## ターンチェンジ						##
@@ -271,3 +328,4 @@ func _on_main_game_turn_changed(player: String) -> void:
 	if selected_unit_move_status_dict != null or selected_unit_move_status_dict != {}:
 		send_clear_highlights()
 		selected_unit_move_status_dict = {}
+	deselect_unit()
