@@ -8,6 +8,9 @@ extends Control
 @export var rotate_left_button:Button
 @export var rotate_right_button:Button
 
+@export_category("Labels")
+@export var remaining_count_label:Label
+
 @export_category("Unit Controller")
 @export var unit_controller:Node3D
 
@@ -22,6 +25,17 @@ func _ready() -> void:
 	unit_controller.unit_selected.connect(_on_unit_selected)
 	unit_controller.unit_deselected.connect(_on_unit_deselected)
 	_set_rotate_buttons_visible(false)
+
+	# 残存兵数がチェックされるたびに（ターンチェンジ・駒の排除時）表示を更新
+	# 初回はゲーム開始時に MainGame の _ready から通知される
+	game_main_script.remaining_unit_count_changed.connect(_on_remaining_unit_count_changed)
+
+	# 勝利条件達成時のメッセージ表示
+	game_main_script.game_won.connect(_on_game_won)
+
+	# デバッグビルド（エディタからの実行）でのみデバッグ用ボタンを表示
+	if OS.is_debug_build():
+		_create_debug_remove_button()
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -47,6 +61,57 @@ func _on_unit_selected(_unit: Node, _valid_move_positions: Array[Vector2i], _val
 
 func _on_unit_deselected() -> void:
 	_set_rotate_buttons_visible(false)
+
+## ターンプレイヤー（自軍）の残存兵数をラベルに表示
+func _on_remaining_unit_count_changed(remaining_unit_count: Dictionary) -> void:
+	var player = game_main_script.get_current_turn_player()
+	remaining_count_label.text = "残存兵数：%d" % remaining_unit_count.get(player, 0)
+
+## 勝利したプレイヤーを画面中央に表示し、操作用のボタンを無効化
+func _on_game_won(winner: String) -> void:
+	_set_rotate_buttons_visible(false)
+	change_player_button.disabled = true
+	_show_center_message("プレイヤー%sWIN" % winner.trim_prefix("player"))
+
+## 画面中央にメッセージを表示
+func _show_center_message(message: String) -> void:
+	var label = Label.new()
+	label.text = message
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 64)
+	label.add_theme_constant_override("outline_size", 12)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+######################################
+## デバッグ用						##
+######################################
+
+## 最後にクリックした駒を削除するボタンを画面右上に作成
+func _create_debug_remove_button() -> void:
+	var button = Button.new()
+	button.text = "[DEBUG] 駒を削除"
+	add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	button.pressed.connect(_on_debug_remove_button_pressed)
+
+## 陣営を問わず最後にクリックした駒を盤面から削除（残存兵数・勝利条件のチェックも走る）
+func _on_debug_remove_button_pressed() -> void:
+	var unit = unit_controller.last_clicked_unit
+	if not is_instance_valid(unit) or game_main_script.is_game_over:
+		return
+
+	# 選択中の駒だった場合は、ハイライトと選択を解除してから削除
+	if unit == unit_controller.selected_unit:
+		unit_controller.send_clear_highlights()
+		unit_controller.deselect_unit()
+
+	unit_controller.last_clicked_unit = null
+	game_main_script.board_manager.destroy_unit(unit)
 
 func _set_rotate_buttons_visible(show_buttons: bool) -> void:
 	rotate_left_button.visible = show_buttons

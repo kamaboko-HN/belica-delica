@@ -235,6 +235,14 @@ func has_unit_behind(unit: Node) -> bool:
 	# 背面のマスが空でない（ユニットが存在する）かチェック
 	return not is_empty(back_pos)
 
+## 指定したチームの盤面上に残っているユニット数を数える関数
+func count_units(team: String) -> int:
+	var count = 0
+	for unit in grid_data.values():
+		if is_instance_valid(unit) and unit.team == team:
+			count += 1
+	return count
+
 ## 指定したマスが空いている（ユニットが存在しない）か判定する関数
 func is_empty(grid_pos: Vector2i) -> bool:
 	return not grid_data.has(grid_pos) or grid_data[grid_pos] == null
@@ -273,10 +281,14 @@ func push_unit(unit: Node3D) -> void:
 	else:
 		destroy_unit(unit)
 
+## ユニットが盤面から除去されたことを通知
+signal unit_removed(unit: Node)
+
 ## ユニットを盤面から除去する関数
 func destroy_unit(unit: Node3D) -> void:
 	set_unit_at(unit.grid_pos, null)
 	unit.queue_free()
+	unit_removed.emit(unit)
 
 ###################################
 ## グリッドマップのハイライト		 ##

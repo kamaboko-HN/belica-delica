@@ -11,6 +11,7 @@ var player1_unit_data: Dictionary
 var player2_unit_data: Dictionary
 
 var selected_unit: Node3D
+var last_clicked_unit: Node3D # デバッグ用：陣営を問わず最後にクリックされたユニット
 var selected_unit_move_status_dict: Dictionary
 var selected_unit_shoot_status_dict: Dictionary
 var selected_unit_merged_status_dict: Dictionary
@@ -229,6 +230,10 @@ func deselect_unit() -> void:
 
 ## ユニットがクリックされたら選択中のユニットを設定
 func _on_unit_clicked(clicked_unit: Node3D) -> void:
+	if game_main_script.is_game_over:
+		return
+
+	last_clicked_unit = clicked_unit
 	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
 	debug_label.text = "クリックされたユニット: " + str(clicked_unit.type) + " (チーム: " + str(clicked_unit.team) + ")"
 	# 手番の確認
@@ -266,8 +271,8 @@ func send_clear_highlights() -> void:
 signal move_unit(selected_unit: Node3D, target_pos: Vector2i)
 
 func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
-	# ユニットが選択されていない場合は何もしない
-	if not is_instance_valid(selected_unit):
+	# ユニットが選択されていない、またはゲーム終了後は何もしない
+	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
 		return
 
 	# 移動可能範囲のリストを取得（または selected_unit_move_status_dict を参照）
@@ -297,7 +302,7 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 
 ## 選択中のユニットを回転させる (direction: 1 = 左回転, -1 = 右回転)
 func rotate_selected_unit(direction: int) -> void:
-	if not is_instance_valid(selected_unit):
+	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
 		return
 
 	# 1. ユニットの設定を取得

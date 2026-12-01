@@ -59,6 +59,10 @@ MoveCameraToRight={
 ]
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://Data/localize.en.translation", "res://Data/localize.ja.translation")
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

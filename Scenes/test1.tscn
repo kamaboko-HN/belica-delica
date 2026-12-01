@@ -53,7 +53,7 @@ script = ExtResource("4_q28b7")
 script = ExtResource("5_leet3")
 grid_map = NodePath("../GridMap")
 units_parent = NodePath("../Units")
-initial_board_json = "res://Data/9x11_test_board_setup.json"
+initial_board_json = "res://Data/9x11_standard_board_setup.json"
 unit_infantry = ExtResource("6_dmr4p")
 unit_cavalry = ExtResource("7_q28b7")
 unit_artillery = ExtResource("8_leet3")
@@ -67,9 +67,10 @@ debug_label = NodePath("../CanvasLayer/Control/DebugLabel")
 unit_settings_json = "res://Data/Basic_Unit_Settings.json"
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
+auto_translate_mode = 1
 follow_viewport_enabled = true
 
-[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button", "rotate_left_button", "rotate_right_button", "unit_controller")]
+[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button", "rotate_left_button", "rotate_right_button", "remaining_count_label", "unit_controller")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -83,6 +84,7 @@ exit_button = NodePath("ExitButton")
 change_player_button = NodePath("ChangePlayerButton")
 rotate_left_button = NodePath("RotateLeftButton")
 rotate_right_button = NodePath("RotateRightButton")
+remaining_count_label = NodePath("RemainingCountLabel")
 unit_controller = NodePath("../../Units")
 
 [node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385]
@@ -118,6 +120,22 @@ offset_top = -23.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "Debug"
+
+[node name="RemainingCountLabel" type="Label" parent="CanvasLayer/Control" unique_id=336609801]
+auto_translate_mode = 1
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -88.0
+offset_top = -54.0
+offset_right = -1.0
+offset_bottom = -31.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "残存兵数："
 
 [node name="RotateLeftButton" type="Button" parent="CanvasLayer/Control" unique_id=1843920157]
 layout_mode = 1

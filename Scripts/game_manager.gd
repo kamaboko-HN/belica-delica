@@ -3,18 +3,29 @@ extends Node3D
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
 @export var max_unit_controll_point: int = 1
+@export var victory_remaining_unit_count: int = 10 # 相手の残存兵数がこの数以下になったら勝利
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
+var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
+var is_game_over: bool = false
 
 # カメラもプレイヤー名をキーにして辞書で管理するとスッキリします
 @onready var player_cameras: Dictionary = {
 	"player1": $Player1Camera, # または @export var で指定したカメラ
 	"player2": $Player2Camera
 }
+@onready var board_manager: BoardManager = $BoardManager
 
 func _ready() -> void:
 	_rest_unit_controll_point("player1")
-	
+
+	# 陣営を問わず駒が盤面から排除されたら残存兵数をチェック
+	board_manager.unit_removed.connect(_on_board_manager_unit_removed)
+	update_remaining_unit_count() # 初期配置はBoardManagerの_readyで完了済み
+
 func _process(delta: float) -> void:
+	if is_game_over:
+		return
+
 	# ターンプレイヤーのCPをチェック、1未満ならターンチェンジ
 	if unit_controll_point[get_current_turn_player()] < 1:
 		change_turn_player()
@@ -33,6 +44,9 @@ func get_current_turn_player() -> String:
 signal turn_changed(player: String)
 
 func change_turn_player() -> void:
+	if is_game_over:
+		return
+
 	# 現在のプレイヤーを見つけ、反転させる
 	var player_names = turn_player.keys() # ["player1", "player2"]
 	var current_index = -1
@@ -52,6 +66,7 @@ func change_turn_player() -> void:
 		
 	_change_player_camera_to_turn_player()
 	_rest_unit_controll_point(get_current_turn_player()) # 新しいターンプレイヤーのCPをリセット
+	update_remaining_unit_count()
 	turn_changed.emit(get_current_turn_player())
 
 ## カメラを現在のターンプレイヤーに合わせる関数
@@ -72,3 +87,37 @@ func _rest_unit_controll_point(player: String) -> void:
 func consume_unit_controll_point(player: String, amount: int = 1) -> void:
 	if player in unit_controll_point.keys():
 		unit_controll_point[player] -= amount
+
+## 残存兵数の更新を通知
+signal remaining_unit_count_changed(remaining_unit_count: Dictionary)
+
+## 現在の盤面から各プレイヤーの残存兵数をチェック
+func update_remaining_unit_count() -> void:
+	for player in remaining_unit_count.keys():
+		remaining_unit_count[player] = board_manager.count_units(player)
+	remaining_unit_count_changed.emit(remaining_unit_count)
+
+func _on_board_manager_unit_removed(_unit: Node) -> void:
+	update_remaining_unit_count()
+	check_victory()
+
+## 勝利を通知
+signal game_won(winner: String)
+
+## 勝利条件のチェック（相手の残存兵数が規定数以下になったら勝利）
+func check_victory() -> void:
+	if is_game_over:
+		return
+
+	for player in remaining_unit_count.keys():
+		if remaining_unit_count[_get_opponent(player)] <= victory_remaining_unit_count:
+			is_game_over = true
+			game_won.emit(player)
+			return
+
+## 相手プレイヤーを取得
+func _get_opponent(player: String) -> String:
+	for player_name in turn_player.keys():
+		if player_name != player:
+			return player_name
+	return "None"
