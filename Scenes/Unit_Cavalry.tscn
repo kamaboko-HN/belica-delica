@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://0xbq08qxd56c"]
 
-[ext_resource type="PackedScene" uid="uid://b33tgpno6ee8o" path="res://Models/unit/UnitCavalry.glb" id="1_kerg3"]
+[ext_resource type="PackedScene" uid="uid://b33tgpno6ee8o" path="res://gfx/Models/unit/UnitCavalry.glb" id="1_kerg3"]
 [ext_resource type="Script" uid="uid://banrd340u4v2e" path="res://Scripts/unit.gd" id="1_n7jpg"]
-[ext_resource type="PackedScene" uid="uid://baxafodwhyna6" path="res://Models/unit/UnitCavalry2.glb" id="2_wyyg8"]
+[ext_resource type="PackedScene" uid="uid://baxafodwhyna6" path="res://gfx/Models/unit/UnitCavalry2.glb" id="2_wyyg8"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_n7jpg"]
 size = Vector3(1.3, 0.6, 1.3)

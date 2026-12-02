@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://cdb6sxibii6hx"]
 
-[ext_resource type="PackedScene" uid="uid://daj2jkajqakbg" path="res://Models/unit/UnitInfantry.glb" id="1_gndww"]
+[ext_resource type="PackedScene" uid="uid://daj2jkajqakbg" path="res://gfx/Models/unit/UnitInfantry.glb" id="1_gndww"]
 [ext_resource type="Script" uid="uid://banrd340u4v2e" path="res://Scripts/unit.gd" id="2_682g1"]
-[ext_resource type="PackedScene" uid="uid://bl7xwqgeufqyr" path="res://Models/unit/UnitInfantry2.glb" id="3_f3fbu"]
+[ext_resource type="PackedScene" uid="uid://bl7xwqgeufqyr" path="res://gfx/Models/unit/UnitInfantry2.glb" id="3_f3fbu"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_f3fbu"]
 size = Vector3(1.3, 0.6, 1.3)

@@ -1,9 +1,9 @@
 [gd_scene format=4 uid="uid://ddfjggeg55431"]
 
-[ext_resource type="Texture2D" uid="uid://crsuk3o7j3tlb" path="res://Models/plate/BasePlate_Texture.png" id="1_kmnrb"]
-[ext_resource type="Texture2D" uid="uid://h4hausmx47a8" path="res://Models/plate/CanMoveCanShootPlate_Texture.png" id="2_ox8c5"]
-[ext_resource type="Texture2D" uid="uid://dw5h78wa5ja4b" path="res://Models/plate/CanMovePlate_Texture.png" id="3_c0rtf"]
-[ext_resource type="Texture2D" uid="uid://0qoo8x8ta5tp" path="res://Models/plate/CanShootPlate_Texture.png" id="4_re56c"]
+[ext_resource type="Texture2D" uid="uid://crsuk3o7j3tlb" path="res://gfx/Models/plate/BasePlate_Texture.png" id="1_kmnrb"]
+[ext_resource type="Texture2D" uid="uid://h4hausmx47a8" path="res://gfx/Models/plate/CanMoveCanShootPlate_Texture.png" id="2_ox8c5"]
+[ext_resource type="Texture2D" uid="uid://dw5h78wa5ja4b" path="res://gfx/Models/plate/CanMovePlate_Texture.png" id="3_c0rtf"]
+[ext_resource type="Texture2D" uid="uid://0qoo8x8ta5tp" path="res://gfx/Models/plate/CanShootPlate_Texture.png" id="4_re56c"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6l8w5"]
 resource_name = "Material"

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Canister_Volley"
+title = "近距離ぶどう弾の一斉掃射"
+description = "直線射撃ができなくなる代わりに、「前方1マス」および「斜め前（左右1マス先）」の計3マスへ同時に攻撃する。"
+target_unit = "Artillery"
+formation = Array[int]([0, 5, 0, 3, 0, 3, 0, 0, 0])

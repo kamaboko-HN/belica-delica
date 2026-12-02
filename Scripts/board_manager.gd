@@ -44,6 +44,10 @@ func _ready() -> void:
 		"Cavalry": unit_cavalry,
 		"Artillery": unit_artillery
 	}
+	# 射撃の実行は UnitController から通知される
+	if is_instance_valid(units_parent) and units_parent.has_signal("fire_unit"):
+		units_parent.fire_unit.connect(_on_units_fire_unit)
+
 	# ゲーム開始時にJSONから初期配置を実行
 	if initial_board_json != "":
 		setup_board_from_json(initial_board_json)
@@ -155,12 +159,16 @@ func set_unit_at(grid_pos: Vector2i, unit: Node) -> void:
 func get_unit_at(grid_pos: Vector2i) -> Node:
 	return grid_data.get(grid_pos, null)
 
+## ユニットが盤面上で移動したことを通知（押し出しによる移動も含む）
+signal unit_moved(unit: Node)
+
 ## ユニットを移動させる処理 ===============================================================================
 func move_unit(unit: Node3D, target_grid_pos: Vector2i) -> void:
 	# 1. 裏側データの更新
 	set_unit_at(unit.grid_pos, null) # 元のマスを空に
 	unit.grid_pos = target_grid_pos
 	set_unit_at(target_grid_pos, unit) # 移動先にセット
+	unit_moved.emit(unit)
 	
 	# 2. 見た目（3D位置）の移動（Tweenアニメーション）
 	var target_world_pos = get_world_position_for_unit(target_grid_pos)
@@ -411,25 +419,72 @@ func evaluate_fire_coordinates(selected_unit: Node, valid_fire_positions: Array[
 	if not is_instance_valid(selected_unit):
 		return shoot_status_dict
 		
-	for target_pos in valid_fire_positions:
-		if is_empty(target_pos):
-			shoot_status_dict[target_pos] = GridStatus.Shootable
-			continue
-		
-		var target_unit = get_unit_at(target_pos)
-		
-		if target_unit.team == selected_unit.team:
-			shoot_status_dict[target_pos] = GridStatus.ExistAllyShootable
-			continue
-			
-		# 3. そのマスに敵ユニットが存在する場合
-		if target_unit.team != selected_unit.team:
-			var facing = is_facing_each_other(selected_unit, target_unit)
-			var behind_unit_exists = has_unit_behind(target_unit)
-			
-			shoot_status_dict[target_pos] = GridStatus.ExistEnemyShootable
-			
+	for line in trace_fire_lines(selected_unit, valid_fire_positions):
+		# 弾が通過するマス（空きマス、曲射で飛び越える味方）
+		for pos in line.path:
+			shoot_status_dict[pos] = GridStatus.Shootable if is_empty(pos) else GridStatus.ExistAllyShootable
+
+		# 弾が当たるマス（味方でも誤射で撃破される）
+		if line.hit != null:
+			var hit_unit = get_unit_at(line.hit)
+			shoot_status_dict[line.hit] = GridStatus.ExistAllyShootable if hit_unit.team == selected_unit.team else GridStatus.ExistEnemyShootable
+
+		# 弾は当たるが撃破できない敵（騎兵の機動回避など）。それより奥にも届かない
+		if line.blocked != null:
+			shoot_status_dict[line.blocked] = GridStatus.ExistEnemyNotPushable
+
 	return shoot_status_dict
+
+## 射線ごとの弾道を計算する
+## 戻り値: 射線ごとの {"path": 弾が通過するマス, "hit": 撃破されるユニットのマス or null, "blocked": 弾を無効化したユニットのマス or null}
+## 射線は射撃座標を射撃元からの方向でまとめたもの。各射線で最も手前のユニットに弾が当たる
+func trace_fire_lines(shooter: Node, fire_positions: Array[Vector2i]) -> Array[Dictionary]:
+	var shooter_data: Dictionary = units_parent.get_unit_data(shooter)
+	var through_allies: bool = shooter_data.get("fire_through_allies", false)
+
+	# 方向ごとに射撃座標をまとめ、近い順に並べる
+	var lines: Dictionary = {} # キー: 方向, 値: [{pos, distance}, ...]
+	for pos in fire_positions:
+		var diff = pos - shooter.grid_pos
+		var distance = _gcd(absi(diff.x), absi(diff.y))
+		if distance == 0:
+			continue
+		var direction = diff / distance
+		if not lines.has(direction):
+			lines[direction] = []
+		lines[direction].append({"pos": pos, "distance": distance})
+
+	var results: Array[Dictionary] = []
+	for direction in lines:
+		var cells: Array = lines[direction]
+		cells.sort_custom(func(a, b): return a.distance < b.distance)
+
+		var result = {"path": [], "hit": null, "blocked": null}
+		for cell in cells:
+			if not is_in_board(cell.pos):
+				break
+			if is_empty(cell.pos):
+				result.path.append(cell.pos)
+				continue
+
+			var unit = get_unit_at(cell.pos)
+			# 曲射: 味方は撃破せずに飛び越える
+			if unit.team == shooter.team and through_allies:
+				result.path.append(cell.pos)
+				continue
+			# 機動回避: 一定以上離れた場所からの射撃を受け付けない
+			if unit.team != shooter.team and is_fire_immune(unit, cell.distance):
+				result.blocked = cell.pos
+				break
+			result.hit = cell.pos
+			break
+		results.append(result)
+	return results
+
+## 指定した距離からの射撃を受け付けないユニットか（fire_immune_min_distance 以上離れていれば無効）
+func is_fire_immune(unit: Node, distance: int) -> bool:
+	var min_distance = units_parent.get_unit_data(unit).get("fire_immune_min_distance", 0)
+	return min_distance > 0 and distance >= min_distance
 
 func merge_evaluate_result(move_status_dict: Dictionary, shoot_status_dict: Dictionary) -> Dictionary:
 	var merged_status_dict: Dictionary = {}
@@ -452,7 +507,12 @@ func merge_evaluate_result(move_status_dict: Dictionary, shoot_status_dict: Dict
 		
 		else:
 			merged_status_dict[target_grid] = shoot_status_dict[target_grid]
-	
+
+	# 射程外の移動先もハイライトに含める
+	for target_grid in move_status_dict:
+		if not target_grid in merged_status_dict:
+			merged_status_dict[target_grid] = move_status_dict[target_grid]
+
 	return merged_status_dict
 
 signal highlighted(move_status_dict: Dictionary, shoot_status_dict: Dictionary, merged_status_dict: Dictionary)
@@ -483,3 +543,46 @@ func _on_units_move_unit(selected_unit: Node3D, target_pos: Vector2i) -> void:
 			GridStatus.ExistEnemyPushable:
 				push_unit(target_unit)
 	move_unit(selected_unit, target_pos)
+
+###############################
+## 射撃						 ##
+###############################
+
+## 射撃: 弾が当たったユニットを向きを問わず撃破する
+## 通常は target_pos の1体のみ。fire_mode が "volley"（ぶどう弾）なら全射線を同時に撃つ
+## linked_fire（大砲兵隊）なら、左右に隣接する味方砲兵も同時に射撃する
+func _on_units_fire_unit(shooter: Node3D, target_pos: Vector2i) -> void:
+	var targets: Array[Vector2i] = []
+	var shooter_data: Dictionary = units_parent.get_unit_data(shooter)
+
+	for line in trace_fire_lines(shooter, units_parent.get_selected_unit_valid_fire_positions(shooter)):
+		if line.hit == null:
+			continue
+		if shooter_data.get("fire_mode", "line") == "volley" or line.hit == target_pos:
+			targets.append(line.hit)
+
+	if shooter_data.get("linked_fire", false):
+		for pos in _get_linked_fire_targets(shooter):
+			if not pos in targets:
+				targets.append(pos)
+
+	for pos in targets:
+		var unit = get_unit_at(pos)
+		if is_instance_valid(unit):
+			destroy_unit(unit)
+
+## 連続砲火: 射撃した砲兵の左右に隣接する味方砲兵の射撃先
+## 「射撃してよい」効果のため、敵に当たる射線のみ撃つ（味方を誤射する射線は撃たない）
+func _get_linked_fire_targets(shooter: Node3D) -> Array[Vector2i]:
+	var targets: Array[Vector2i] = []
+	var forward = get_unit_forward_vector(shooter)
+	var right = Vector2i(-forward.y, forward.x)
+
+	for side in [right, -right]:
+		var neighbor = get_unit_at(shooter.grid_pos + side)
+		if not is_instance_valid(neighbor) or neighbor.team != shooter.team or neighbor.type != shooter.type:
+			continue
+		for line in trace_fire_lines(neighbor, units_parent.get_selected_unit_valid_fire_positions(neighbor)):
+			if line.hit != null and get_unit_at(line.hit).team != shooter.team:
+				targets.append(line.hit)
+	return targets

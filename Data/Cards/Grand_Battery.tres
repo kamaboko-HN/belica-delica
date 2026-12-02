@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Grand_Battery"
+title = "大砲兵隊の連続砲火"
+description = "自軍の砲兵が射撃を行う際、その横（左右隣接マス）にいる自軍の砲兵も、同時に射撃を行ってよい。"
+target_unit = "Artillery"
+formation = Array[int]([0, 1, 0, 5, 5, 5, 0, 0, 0])

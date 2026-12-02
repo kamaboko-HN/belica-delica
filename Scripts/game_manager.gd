@@ -7,6 +7,7 @@ extends Node3D
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
 var is_game_over: bool = false
+var turn_count: int = 1 # ゲーム開始からの通算ターン数（ターンチェンジごとに +1）
 
 # カメラもプレイヤー名をキーにして辞書で管理するとスッキリします
 @onready var player_cameras: Dictionary = {
@@ -14,6 +15,12 @@ var is_game_over: bool = false
 	"player2": $Player2Camera
 }
 @onready var board_manager: BoardManager = $BoardManager
+@onready var card_manager: CardManager = $CardManager
+
+## CP が0でもカードを獲得できるため、ターン終了を待っている状態か
+var is_waiting_turn_end: bool = false
+## ターン終了待ちの状態が変わったことを通知（ターン終了ボタンの表示切り替え用）
+signal turn_end_waiting_changed(waiting: bool)
 
 func _ready() -> void:
 	_rest_unit_controll_point("player1")
@@ -27,8 +34,27 @@ func _process(delta: float) -> void:
 		return
 
 	# ターンプレイヤーのCPをチェック、1未満ならターンチェンジ
-	if unit_controll_point[get_current_turn_player()] < 1:
+	if not has_unit_controll_point(get_current_turn_player()):
+		# 獲得できるカードが残っている間は、ターン終了ボタンが押されるまで待つ
+		if card_manager.has_acquirable_card():
+			_set_waiting_turn_end(true)
+			return
 		change_turn_player()
+
+## プレイヤーに行動できるCPが残っているか
+func has_unit_controll_point(player: String) -> bool:
+	return unit_controll_point.get(player, 0) >= 1
+
+## ターン終了ボタンから呼ぶ（ターン終了待ちの間のみ有効）
+func end_turn() -> void:
+	if is_waiting_turn_end:
+		change_turn_player()
+
+func _set_waiting_turn_end(waiting: bool) -> void:
+	if is_waiting_turn_end == waiting:
+		return
+	is_waiting_turn_end = waiting
+	turn_end_waiting_changed.emit(waiting)
 
 ## 現在のターンプレイヤーを取得
 func get_current_turn_player() -> String:
@@ -47,6 +73,8 @@ func change_turn_player() -> void:
 	if is_game_over:
 		return
 
+	_set_waiting_turn_end(false)
+
 	# 現在のプレイヤーを見つけ、反転させる
 	var player_names = turn_player.keys() # ["player1", "player2"]
 	var current_index = -1
@@ -64,6 +92,7 @@ func change_turn_player() -> void:
 		var next_index = (current_index + 1) % player_names.size()
 		turn_player[player_names[next_index]] = true
 		
+	turn_count += 1
 	_change_player_camera_to_turn_player()
 	_rest_unit_controll_point(get_current_turn_player()) # 新しいターンプレイヤーのCPをリセット
 	update_remaining_unit_count()
@@ -112,6 +141,7 @@ func check_victory() -> void:
 	for player in remaining_unit_count.keys():
 		if remaining_unit_count[_get_opponent(player)] <= victory_remaining_unit_count:
 			is_game_over = true
+			_set_waiting_turn_end(false)
 			game_won.emit(player)
 			return
 

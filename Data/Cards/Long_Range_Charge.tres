@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Long_Range_Charge"
+title = "長距離直進強襲"
+description = "自軍の騎兵は「直進3マス先」へ移動できる。"
+target_unit = "Cavalry"
+formation = Array[int]([0, 4, 0, 0, 4, 0, 0, 4, 0])

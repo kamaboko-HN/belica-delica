@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Long_Range_Battery"
+title = "大露営の長射程砲隊"
+description = "自軍の砲兵の射撃範囲が、通常3マスから「4マス先」まで伸長する。"
+target_unit = "Artillery"
+formation = Array[int]([3, 0, 3, 0, 0, 0, 0, 5, 0])

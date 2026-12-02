@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://bbdxk4b1k1k7f"]
+
+[ext_resource type="Texture2D" uid="uid://dhw3xggsowrdt" path="res://gfx/Card/Painting/Painting_Sample.png" id="1_84rji"]
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Light_Infantry_Deployment"
+title = "軽歩兵隊の展開"
+description = "自軍の歩兵は、直進1マスに加え「斜め前（左右1マス先）」へも移動できる。"
+image = ExtResource("1_84rji")
+formation = Array[int]([3, 0, 0, 0, 2, 0, 0, 0, 3])

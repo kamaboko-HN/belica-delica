@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Evasive_Maneuver"
+title = "機動回避（長距離砲火無効）"
+description = "自軍の騎兵は、「2マスより先（3マス以上離れた場所）」からの砲兵の射撃攻撃を受け付けない（無効化）。"
+target_unit = "Cavalry"
+formation = Array[int]([4, 0, 0, 0, 4, 0, 0, 0, 4])

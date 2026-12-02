@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://prcs2sijtc1l" path="res://Scripts/game_manager.gd" id="1_3824k"]
 [ext_resource type="Script" uid="uid://ba1fh0714u7n" path="res://Scripts/camera_controller.gd" id="2_yvf4n"]
-[ext_resource type="MeshLibrary" uid="uid://xhjekuit755l" path="res://MeshLibrary/MeshLibrary_Board.meshlib" id="3_leet3"]
+[ext_resource type="MeshLibrary" uid="uid://xhjekuit755l" path="res://gfx/MeshLibrary/MeshLibrary_Board.meshlib" id="3_leet3"]
 [ext_resource type="Script" uid="uid://ioukmi5ehhmu" path="res://Scripts/grid_map_controller.gd" id="4_q28b7"]
 [ext_resource type="Script" uid="uid://dv5h8ixj3x4ul" path="res://Scripts/board_manager.gd" id="5_leet3"]
 [ext_resource type="PackedScene" uid="uid://cdb6sxibii6hx" path="res://Scenes/Unit_Infantry.tscn" id="6_dmr4p"]
@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" uid="uid://8qe0aqerxx2l" path="res://Scenes/Unit_Artillery.tscn" id="8_leet3"]
 [ext_resource type="Script" uid="uid://d0ejth1bwpwdj" path="res://Scripts/unit_controller.gd" id="9_q28b7"]
 [ext_resource type="Script" uid="uid://bkalxf6fwv1sn" path="res://Scripts/button_controller.gd" id="10_leet3"]
+[ext_resource type="Script" uid="uid://cb30fujb10rdt" path="res://Scripts/card_manager.gd" id="11_cardm"]
+[ext_resource type="Script" uid="uid://dnrbyhner0886" path="res://Scripts/card_ui.gd" id="12_cardu"]
 
 [sub_resource type="GDScript" id="GDScript_wuto1"]
 script/source = "extends Button
@@ -65,6 +67,13 @@ grid_map = NodePath("../GridMap")
 game_main_script = NodePath("..")
 debug_label = NodePath("../CanvasLayer/Control/DebugLabel")
 unit_settings_json = "res://Data/Basic_Unit_Settings.json"
+
+[node name="CardManager" type="Node" parent="." unique_id=1268403517 node_paths=PackedStringArray("game_main_script", "board_manager", "unit_controller")]
+script = ExtResource("11_cardm")
+game_main_script = NodePath("..")
+board_manager = NodePath("../BoardManager")
+unit_controller = NodePath("../Units")
+card_data_json = "res://Data/Card_Data.json"
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
 auto_translate_mode = 1
@@ -166,6 +175,18 @@ offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 text = "右回転 ↻"
+
+[node name="CardUI" type="Control" parent="CanvasLayer" unique_id=905172634 node_paths=PackedStringArray("game_main_script", "card_manager")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("12_cardu")
+game_main_script = NodePath("../..")
+card_manager = NodePath("../../CardManager")
 
 [connection signal="turn_changed" from="." to="Units" method="_on_main_game_turn_changed"]
 [connection signal="cell_clicked" from="GridMap" to="Units" method="_on_grid_map_cell_clicked"]

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Cavalry_Wing_Envelopment"
+title = "翼包囲の騎兵機動"
+description = "自軍の騎兵は、直進1〜2マスに加え「斜め前（1マス先）」または「2マス先の斜め前」へも移動できる。"
+target_unit = "Cavalry"
+formation = Array[int]([4, 0, 4, 0, 2, 0, 0, 0, 0])

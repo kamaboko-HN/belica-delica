@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://8qe0aqerxx2l"]
 
-[ext_resource type="PackedScene" uid="uid://b0k10a441riyt" path="res://Models/unit/UnitArtillery.glb" id="1_666ic"]
-[ext_resource type="PackedScene" uid="uid://bg07r0nh4icdv" path="res://Models/unit/UnitArtillery2.glb" id="2_upmuf"]
+[ext_resource type="PackedScene" uid="uid://b0k10a441riyt" path="res://gfx/Models/unit/UnitArtillery.glb" id="1_666ic"]
+[ext_resource type="PackedScene" uid="uid://bg07r0nh4icdv" path="res://gfx/Models/unit/UnitArtillery2.glb" id="2_upmuf"]
 [ext_resource type="Script" uid="uid://banrd340u4v2e" path="res://Scripts/unit.gd" id="3_qx6fl"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_sndg1"]

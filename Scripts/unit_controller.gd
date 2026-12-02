@@ -79,9 +79,19 @@ func load_base_unit_settings(file_path: String) -> void:
 	var data = json.data
 	
 	# 各プレイヤーのユニットセッティング辞書に登録
+	# カード効果でプレイヤーごとに書き換えるため、中の辞書・配列まで含めて複製 (deep copy)
 	if data.has("Basic_Unit_Settings"):
-		player1_unit_data = data["Basic_Unit_Settings"].duplicate()
-		player2_unit_data = data["Basic_Unit_Settings"].duplicate()
+		player1_unit_data = data["Basic_Unit_Settings"].duplicate(true)
+		player2_unit_data = data["Basic_Unit_Settings"].duplicate(true)
+
+## プレイヤーのユニットセッティング辞書を取得（カード効果の適用先）
+func get_player_unit_data(player: String) -> Dictionary:
+	if player == "player1":
+		return player1_unit_data
+	elif player == "player2":
+		return player2_unit_data
+	push_warning("未知のチームです: " + player)
+	return {}
 
 ## ユニットのチーム・兵科に対応する設定辞書を取得
 func get_unit_data(unit: Node) -> Dictionary:
@@ -109,7 +119,11 @@ func vectors_dict_to_array(player_unit_data: Dictionary, unit_type: String, dict
 			vectors_dict = player_unit_data[unit_type].get("move_vectors", {})
 			
 		DictType.FiringCoordinates:
-			vectors_dict = player_unit_data[unit_type].get("firing_coordinates", {})
+			# 射撃範囲を置き換えるカード効果（ぶどう弾など）があれば、通常の射撃範囲の代わりに使う
+			if player_unit_data[unit_type].has("override_firing_coordinates"):
+				vectors_dict = player_unit_data[unit_type]["override_firing_coordinates"]
+			else:
+				vectors_dict = player_unit_data[unit_type].get("firing_coordinates", {})
 	# キー（Basic, カード名など）でループし、配列ごとまとめて追加
 	for key in vectors_dict.keys():
 		var vector_list: Array = vectors_dict[key]
@@ -228,14 +242,28 @@ func deselect_unit() -> void:
 	selected_unit = null
 	unit_deselected.emit()
 
+## 選択中のユニットの移動・射撃範囲を再計算してハイライトを更新（カード効果の適用後など）
+func refresh_selected_unit() -> void:
+	if not is_instance_valid(selected_unit):
+		return
+	send_clear_highlights()
+	set_select_unit(selected_unit)
+
 ## ユニットがクリックされたら選択中のユニットを設定
 func _on_unit_clicked(clicked_unit: Node3D) -> void:
 	if game_main_script.is_game_over:
+		return
+	# 同じクリックで撃破された（削除待ちの）ユニットは選択しない
+	if clicked_unit.is_queued_for_deletion():
 		return
 
 	last_clicked_unit = clicked_unit
 	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
 	debug_label.text = "クリックされたユニット: " + str(clicked_unit.type) + " (チーム: " + str(clicked_unit.team) + ")"
+	# CPが0（カード獲得のためにターン終了を待っている間など）は選択できない
+	if not game_main_script.has_unit_controll_point(clicked_unit.team):
+		return
+
 	# 手番の確認
 	if clicked_unit.team == game_main_script.get_current_turn_player():
 		if selected_unit_move_status_dict != null  or selected_unit_move_status_dict != {}:
@@ -269,10 +297,29 @@ func send_clear_highlights() -> void:
 
 ## マスがクリックされた時の処理
 signal move_unit(selected_unit: Node3D, target_pos: Vector2i)
+## 射撃の実行を通知（BoardManager が対象を撃破）
+signal fire_unit(selected_unit: Node3D, target_pos: Vector2i)
 
 func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 	# ユニットが選択されていない、またはゲーム終了後は何もしない
 	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
+		return
+	if not game_main_script.has_unit_controll_point(selected_unit.team):
+		return
+
+	# 射線上で最も手前の敵ユニットのマスをクリックしたら射撃（移動より優先）
+	# 手前に味方が居る場合、その味方のクリックは選択の切り替えとして扱う（射撃の対象にしない）
+	var shoot_status = selected_unit_shoot_status_dict.get(grid_pos)
+	if shoot_status == BoardManager.GridStatus.ExistEnemyShootable:
+		print("選択中のユニットが射撃します -> ", grid_pos)
+		var shooter_team: String = selected_unit.team
+		var shooter: Node3D = selected_unit
+		send_clear_highlights()
+		deselect_unit()
+		fire_unit.emit(shooter, grid_pos)
+
+		# 射撃は移動とは別の1行動を消費
+		game_main_script.consume_unit_controll_point(shooter_team)
 		return
 
 	# 移動可能範囲のリストを取得（または selected_unit_move_status_dict を参照）
@@ -289,12 +336,16 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 	# クリックされたマスが移動可能範囲に含まれているか確認
 	if grid_pos in valid_moves and can_enter:
 		print("選択中のユニットを移動します -> ", grid_pos)
+		var team: String = selected_unit.team
 		# BoardManager などを通じて移動処理を実行
 		move_unit.emit(selected_unit, grid_pos)
-		
+
 		# ハイライト解除＆選択クリア
 		send_clear_highlights()
 		deselect_unit()
+
+		# 移動は1行動を消費（1手番につき移動または回転）
+		game_main_script.consume_unit_controll_point(team)
 
 ######################################
 ## ユニットの回転						##
@@ -303,6 +354,8 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 ## 選択中のユニットを回転させる (direction: 1 = 左回転, -1 = 右回転)
 func rotate_selected_unit(direction: int) -> void:
 	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
+		return
+	if not game_main_script.has_unit_controll_point(selected_unit.team):
 		return
 
 	# 1. ユニットの設定を取得
