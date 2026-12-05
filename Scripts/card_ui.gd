@@ -42,6 +42,9 @@ func _ready() -> void:
 	_update_owned_cards()
 	_update_unacquired_cards()
 
+	for drawer in [unacquired_drawer, own_drawer, opponent_drawer]:
+		drawer.open_changed.connect(_on_drawer_open_changed)
+
 ######################################
 ## UIの構築							##
 ######################################
@@ -244,6 +247,36 @@ func _on_turn_end_waiting_changed(waiting: bool) -> void:
 func _on_end_turn_button_pressed() -> void:
 	card_panel.hide()
 	game_main_script.end_turn()
+
+######################################
+## 引き出しと重なるボタンの一時非表示	##
+######################################
+
+## 引き出しが開閉したら、重なっているボタン・ラベルを透明にする（閉じたら戻す）
+func _on_drawer_open_changed(_open: bool) -> void:
+	_refresh_drawer_overlap()
+
+func _refresh_drawer_overlap() -> void:
+	var open_rects: Array[Rect2] = []
+	for drawer in [unacquired_drawer, own_drawer, opponent_drawer]:
+		if drawer.is_open:
+			open_rects.append(drawer.get_open_rect())
+
+	var targets: Array[Control] = [acquire_button, end_turn_button]
+	var hud = get_node_or_null("../Control")
+	if hud:
+		for child in hud.get_children():
+			if child is Control:
+				targets.append(child)
+
+	for target in targets:
+		var covered := false
+		for rect in open_rects:
+			if rect.intersects(target.get_global_rect()):
+				covered = true
+				break
+		# visible は他のスクリプトが設定するため、透明度だけを変える
+		target.modulate.a = 0.0 if covered else 1.0
 
 func _on_game_won(_winner: String) -> void:
 	acquire_button.hide()

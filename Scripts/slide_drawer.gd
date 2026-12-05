@@ -9,6 +9,8 @@ enum Edge { RIGHT, TOP, BOTTOM }
 const SLIDE_TIME := 0.2
 const TAB_THICKNESS := 36.0 # 引き出しボタンの厚み（パネルからはみ出す量）
 
+signal open_changed(open: bool)
+
 var edge: Edge = Edge.RIGHT
 var panel_size: float = 300.0 # 引き出す方向のパネルの大きさ
 var is_open: bool = false
@@ -124,6 +126,7 @@ func set_open(open: bool) -> void:
 		return
 	is_open = open
 	_update_tab_button()
+	open_changed.emit(is_open)
 
 	if _tween:
 		_tween.kill()
@@ -142,6 +145,15 @@ func _set_shown(shown: float) -> void:
 		Edge.BOTTOM:
 			offset_top = -shown
 			offset_bottom = panel_size - shown
+
+## 全開したときにパネルが占める画面上の矩形
+func get_open_rect() -> Rect2:
+	var vp := get_viewport_rect().size
+	match edge:
+		Edge.RIGHT: return Rect2(vp.x - panel_size, 0, panel_size, vp.y)
+		Edge.TOP: return Rect2(0, 0, vp.x, panel_size)
+		Edge.BOTTOM: return Rect2(0, vp.y - panel_size, vp.x, panel_size)
+	return Rect2()
 
 func _get_shown() -> float:
 	match edge:
