@@ -1,18 +1,14 @@
 extends GridMap
 
-@export_group("Grid Settings")
-@export var grid_width: int = 11   # X方向のマス数
-@export var grid_height: int = 9  # Z方向（奥行き）のマス数
+# マス数は BoardManager が JSON の board_size を読んで generate_grid() に渡す
+var grid_width: int = 0   # X方向のマス数
+var grid_height: int = 0  # Z方向（奥行き）のマス数
 
 @export_enum("Base Plate:0", "Can Move Plate:1", "Can Shoot Plate:2", "Can Move Can Shoot Plate:3")
 var item_id: int = 0      # MeshLibraryに登録したブロックのID
 
 ## マスがクリックされた時に発火するシグナル（クリックされた Vector2i 座標を送る）
 signal cell_clicked(grid_pos: Vector2i)
-
-func _ready() -> void:
-	# 最初に全消去してきれいに並べ直す
-	generate_grid()
 
 ######################################
 ## クリック検知						##
@@ -64,10 +60,12 @@ func get_clicked_grid_position(mouse_position: Vector2) -> Vector2i:
 ## グリッドの操作関数					##
 ######################################
 
-## 指定した範囲にグリッド状にブロックを敷き詰める関数
-func generate_grid() -> void:
+## 指定したサイズ（width x height）でグリッド状にブロックを敷き詰める関数
+func generate_grid(width: int, height: int) -> void:
 	clear() # 既存の配置をすべて削除
-	
+	grid_width = width
+	grid_height = height
+
 	for x in range(grid_width):
 		for z in range(grid_height):
 			# 0 から始まるループインデックスからオフセットを引く

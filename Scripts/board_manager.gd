@@ -82,6 +82,9 @@ func setup_board_from_json(file_path: String) -> void:
 	# 3. ボードサイズ情報の取得 (11x9)
 	if data.has("board_size"):
 		board_size = Vector2i(data["board_size"]["width"], data["board_size"]["height"])
+		# 床（GridMap）も同じサイズで作り直す
+		if grid_map and grid_map.has_method("generate_grid"):
+			grid_map.call("generate_grid", board_size.x, board_size.y)
 
 	# 4. コマの配置処理
 	if data.has("units"):
