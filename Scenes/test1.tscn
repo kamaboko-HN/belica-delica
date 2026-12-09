@@ -50,6 +50,8 @@ transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.3518
 [node name="GridMap" type="GridMap" parent="." unique_id=1672285133]
 mesh_library = ExtResource("3_leet3")
 script = ExtResource("4_q28b7")
+grid_width = 5
+grid_height = 7
 
 [node name="BoardManager" type="Node" parent="." unique_id=1475726337 node_paths=PackedStringArray("grid_map", "units_parent")]
 script = ExtResource("5_leet3")
