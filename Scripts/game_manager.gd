@@ -3,7 +3,7 @@ extends Node3D
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
 @export var max_unit_controll_point: int = 2
-@export var victory_remaining_unit_count: int = 10 # 相手の残存兵数がこの数以下になったら勝利
+@export var victory_remaining_unit_count: int = 5 # 相手の残存兵数がこの数以下になったら勝利
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
 var is_game_over: bool = false
