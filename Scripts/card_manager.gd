@@ -15,6 +15,7 @@ var cards: Dictionary = {}          # キー: カードID, 値: カードデー�
 var acquired_cards: Dictionary = {} # キー: カードID, 値: {"player": 獲得プレイヤー, "turn": 獲得したターン数}
 var available_cards: Array[String] = [] # 現在のターンプレイヤーが獲得可能なカードID
 var has_acquired_this_turn: bool = false # 1ターンに獲得できるカードは1枚まで
+const ACQUIRE_CP_COST := 1 # カード1枚を獲得するのに消費するCP
 
 ## 獲得可能なカードの一覧が更新されたことを通知
 signal available_cards_changed(player: String, card_ids: Array[String])
@@ -26,6 +27,7 @@ func _ready() -> void:
 
 	# 盤面が変わるたび・ターンが変わるたびに陣形をチェック
 	game_main_script.turn_changed.connect(_on_turn_changed)
+	game_main_script.control_point_changed.connect(_on_control_point_changed)
 	board_manager.unit_moved.connect(_on_board_changed)
 	board_manager.unit_removed.connect(_on_board_changed)
 
@@ -154,7 +156,8 @@ func refresh_available_cards() -> void:
 	var player = game_main_script.get_current_turn_player()
 	available_cards = []
 
-	if not has_acquired_this_turn and not game_main_script.is_game_over:
+	var cp: int = game_main_script.unit_controll_point.get(player, 0)
+	if not has_acquired_this_turn and not game_main_script.is_game_over and cp >= ACQUIRE_CP_COST:
 		for card_id in cards.keys():
 			# 各カードはゲーム中に双方合わせて1枚のみ
 			if acquired_cards.has(card_id):
@@ -168,7 +171,7 @@ func refresh_available_cards() -> void:
 func has_acquirable_card() -> bool:
 	return not available_cards.is_empty()
 
-## カードを獲得（CPは消費しない）
+## カードを獲得（ACQUIRE_CP_COST のCPを消費）
 func acquire_card(player: String, card_id: String) -> void:
 	# 獲得できるのはターンプレイヤーが、現在陣形が成立しているカードのみ
 	if player != game_main_script.get_current_turn_player() or not card_id in available_cards:
@@ -176,6 +179,7 @@ func acquire_card(player: String, card_id: String) -> void:
 
 	acquired_cards[card_id] = {"player": player, "turn": game_main_script.turn_count}
 	has_acquired_this_turn = true
+	game_main_script.consume_unit_controll_point(player, ACQUIRE_CP_COST)
 
 	# 永続パッシブは獲得した瞬間から効果を発揮（使い切りは使用時に発動）
 	if cards[card_id].get("usage", "passive") == "passive":
@@ -205,6 +209,10 @@ func _on_turn_changed(_player: String) -> void:
 	refresh_available_cards()
 
 func _on_board_changed(_unit: Node) -> void:
+	refresh_available_cards()
+
+## CPが変わると獲得できるか（CPが足りるか）が変わるので再計算
+func _on_control_point_changed(_player: String, _point: int) -> void:
 	refresh_available_cards()
 
 ###################################

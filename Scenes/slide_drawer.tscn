@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://dpviic6tvbd6t"]
+
+[ext_resource type="Script" uid="uid://bowb1e4jl2rol" path="res://Scripts/slide_drawer.gd" id="1_drawer"]
+
+[node name="SlideDrawer" type="Control" unique_id=1852434450]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_drawer")
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=722190864]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel" unique_id=78519893]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin" unique_id=1826918371]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Label" parent="Panel/Margin/VBox" unique_id=385169742]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/VBox" unique_id=1869831422]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="GridList" type="GridContainer" parent="Panel/Margin/VBox/Scroll" unique_id=2126736099]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="RowList" type="HBoxContainer" parent="Panel/Margin/VBox/Scroll" unique_id=1416505615]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Tab" type="Button" parent="." unique_id=1381526346]
+layout_mode = 0

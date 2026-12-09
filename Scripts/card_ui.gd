@@ -7,10 +7,16 @@ extends Control
 @export var card_manager: CardManager
 
 const CARD_VIEW_SCENE = preload("res://Scenes/card_view.tscn")
+const SLIDE_DRAWER_SCENE = preload("res://Scenes/slide_drawer.tscn")
 const CARD_SIZE := Vector2(630, 880)
 const CHOICE_SCALE := 0.4   # 獲得パネルのカード (252x352)
 const MAX_CHOICE_COLUMNS := 4 # 獲得パネルで横に並べる最大枚数
 const PREVIEW_SCALE := 0.75 # 拡大表示のカード (約473x660)
+# CP 表示の背景に敷くチームカラーの透かし（半透明）。色は仮。モデルの色に合わせて変更する
+const TEAM_WATERMARK_COLORS := {
+	"player1": Color(0.27, 0.42, 0.65, 0.85),
+	"player2": Color(0.65, 0.33, 0.27, 0.85),
+}
 
 # 引き出し（SlideDrawer）
 const UNACQUIRED_DRAWER_WIDTH := 380.0
@@ -20,7 +26,8 @@ const OWNED_SCALE := 0.2       # 所持カード一覧のカード (126x176)
 const OWNED_TAB_POSITION := 0.25 # 所持カードの引き出しボタンの位置（画面左から 25%）
 
 var acquire_button: Button
-var end_turn_button: Button
+# var end_turn_button: Button # 「カードを獲得せずにターン終了」ボタン（コメントアウト中）
+var cp_label: Label
 var card_panel: PanelContainer
 var card_list: GridContainer
 var preview_layer: Control
@@ -37,10 +44,12 @@ func _ready() -> void:
 	card_manager.available_cards_changed.connect(_on_available_cards_changed)
 	card_manager.card_acquired.connect(_on_card_acquired)
 	game_main_script.game_won.connect(_on_game_won)
-	game_main_script.turn_end_waiting_changed.connect(_on_turn_end_waiting_changed)
+	# game_main_script.turn_end_waiting_changed.connect(_on_turn_end_waiting_changed) # ターン終了ボタンはコメントアウト中
 	game_main_script.turn_changed.connect(_on_turn_changed)
+	game_main_script.control_point_changed.connect(_on_control_point_changed)
 	_update_owned_cards()
 	_update_unacquired_cards()
+	_refresh_cp_label()
 
 	for drawer in [unacquired_drawer, own_drawer, opponent_drawer]:
 		drawer.open_changed.connect(_on_drawer_open_changed)
@@ -57,16 +66,25 @@ func _build_ui() -> void:
 	acquire_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	acquire_button.pressed.connect(_open_card_panel)
 	acquire_button.hide()
+	acquire_button.position.y += 40 # 残りCP の表示（画面上部中央）の下に置く
+
+	# ターンプレイヤーの残りCP（画面上部中央、獲得ボタンより上）
+	cp_label = Label.new()
+	add_child(cp_label)
+	cp_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	cp_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cp_label.add_theme_font_size_override("font_size", 24)
+	cp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# CPが0でもカードを獲得できるときに表示するターン終了ボタン（獲得ボタンの下）
-	end_turn_button = Button.new()
-	end_turn_button.text = "カードを獲得せずにターン終了"
-	add_child(end_turn_button)
-	end_turn_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	end_turn_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	end_turn_button.position.y += 40
-	end_turn_button.pressed.connect(_on_end_turn_button_pressed)
-	end_turn_button.hide()
+	# end_turn_button = Button.new()
+	# end_turn_button.text = "カードを獲得せずにターン終了"
+	# add_child(end_turn_button)
+	# end_turn_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	# end_turn_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	# end_turn_button.position.y += 80
+	# end_turn_button.pressed.connect(_on_end_turn_button_pressed)
+	# end_turn_button.hide()
 
 	# 獲得するカードを選ぶパネル（画面中央）
 	card_panel = PanelContainer.new()
@@ -113,7 +131,7 @@ func _build_ui() -> void:
 	preview_layer.hide()
 
 func _create_drawer(edge: SlideDrawer.Edge, panel_size: float, tab_text: String, tab_position: float) -> SlideDrawer:
-	var drawer = SlideDrawer.new()
+	var drawer: SlideDrawer = SLIDE_DRAWER_SCENE.instantiate()
 	add_child(drawer)
 	drawer.setup(edge, panel_size, tab_text, tab_position)
 	return drawer
@@ -240,13 +258,33 @@ func _on_card_acquired(_player: String, _card_id: String) -> void:
 ## ターンが変わると「自分」と「相手」が入れ替わる
 func _on_turn_changed(_player: String) -> void:
 	_update_owned_cards()
+	_refresh_cp_label()
 
-func _on_turn_end_waiting_changed(waiting: bool) -> void:
-	end_turn_button.visible = waiting
+## ターンプレイヤーの残りCP を表示する
+func _refresh_cp_label() -> void:
+	var player: String = game_main_script.get_current_turn_player()
+	var point: int = game_main_script.unit_controll_point.get(player, 0)
+	cp_label.text = "残りCP: %d" % point
 
-func _on_end_turn_button_pressed() -> void:
-	card_panel.hide()
-	game_main_script.end_turn()
+	# 背景にターンプレイヤーのチームカラーの透かしを敷く（文字が読めるよう余白を付ける）
+	var watermark := StyleBoxFlat.new()
+	watermark.bg_color = TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))
+	watermark.set_corner_radius_all(6)
+	watermark.content_margin_left = 12
+	watermark.content_margin_right = 12
+	watermark.content_margin_top = 4
+	watermark.content_margin_bottom = 4
+	cp_label.add_theme_stylebox_override("normal", watermark)
+
+func _on_control_point_changed(_player: String, _point: int) -> void:
+	_refresh_cp_label()
+
+# func _on_turn_end_waiting_changed(waiting: bool) -> void: # ターン終了ボタンはコメントアウト中
+# 	end_turn_button.visible = waiting
+#
+# func _on_end_turn_button_pressed() -> void: # ターン終了ボタンはコメントアウト中
+# 	card_panel.hide()
+# 	game_main_script.end_turn()
 
 ######################################
 ## 引き出しと重なるボタンの一時非表示	##
@@ -262,7 +300,7 @@ func _refresh_drawer_overlap() -> void:
 		if drawer.is_open:
 			open_rects.append(drawer.get_open_rect())
 
-	var targets: Array[Control] = [acquire_button, end_turn_button]
+	var targets: Array[Control] = [acquire_button, cp_label]
 	var hud = get_node_or_null("../Control")
 	if hud:
 		for child in hud.get_children():
@@ -280,6 +318,6 @@ func _refresh_drawer_overlap() -> void:
 
 func _on_game_won(_winner: String) -> void:
 	acquire_button.hide()
-	end_turn_button.hide()
+	# end_turn_button.hide() # ターン終了ボタンはコメントアウト中
 	card_panel.hide()
 	preview_layer.hide()

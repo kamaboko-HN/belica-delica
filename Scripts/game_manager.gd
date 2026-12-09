@@ -2,7 +2,7 @@ extends Node3D
 
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
-@export var max_unit_controll_point: int = 1
+@export var max_unit_controll_point: int = 2
 @export var victory_remaining_unit_count: int = 10 # 相手の残存兵数がこの数以下になったら勝利
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
@@ -105,10 +105,14 @@ func _change_player_camera_to_turn_player() -> void:
 		if player_cameras.has(player_name):
 			player_cameras[player_name].current = turn_player[player_name]
 
+## CP が変わったことを通知（CP 表示の更新用）
+signal control_point_changed(player: String, point: int)
+
 ## プレイヤーのユニットコントロールポイントをリセット
 func _rest_unit_controll_point(player: String) -> void:
 	if player in unit_controll_point.keys():
 		unit_controll_point[player] = max_unit_controll_point
+		control_point_changed.emit(player, unit_controll_point[player])
 	else:
 		return
 
@@ -116,6 +120,7 @@ func _rest_unit_controll_point(player: String) -> void:
 func consume_unit_controll_point(player: String, amount: int = 1) -> void:
 	if player in unit_controll_point.keys():
 		unit_controll_point[player] -= amount
+		control_point_changed.emit(player, unit_controll_point[player])
 
 ## 残存兵数の更新を通知
 signal remaining_unit_count_changed(remaining_unit_count: Dictionary)

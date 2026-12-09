@@ -2,7 +2,8 @@ class_name SlideDrawer
 extends Control
 
 # 画面の端から引き出すパネル（引き出しボタン付き）
-# 使い方: add_child() した後に setup() を呼び、add_item() で中身を追加する
+# 見た目とノード構成は Scenes/slide_drawer.tscn で決める。このスクリプトは配置・開閉・中身の出し入れを担当する
+# 使い方: シーンを instantiate して add_child() した後に setup() を呼び、add_item() で中身を追加する
 
 enum Edge { RIGHT, TOP, BOTTOM }
 
@@ -36,49 +37,29 @@ func setup(p_edge: Edge, p_size: float, tab_text: String, tab_position: float = 
 			anchor_left = 0.0; anchor_right = 1.0; anchor_top = 1.0; anchor_bottom = 1.0
 	_set_shown(0.0)
 
-	_build_panel()
-	_build_tab(tab_position)
+	header = $Panel/Margin/VBox/Header
+	_setup_list()
+	_setup_tab(tab_position)
 	set_tab_text(tab_text)
 
-func _build_panel() -> void:
-	var panel = PanelContainer.new()
-	add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var margin = MarginContainer.new()
-	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 10)
-	panel.add_child(margin)
-
-	var vbox = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
-	margin.add_child(vbox)
-
-	header = Label.new()
-	vbox.add_child(header)
-
-	var scroll = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(scroll)
+## 方向に合わせて使うリストを選び、使わないほうは取り除く
+func _setup_list() -> void:
+	var scroll: ScrollContainer = $Panel/Margin/VBox/Scroll
+	var grid: GridContainer = $Panel/Margin/VBox/Scroll/GridList
+	var row: HBoxContainer = $Panel/Margin/VBox/Scroll/RowList
 
 	if edge == Edge.RIGHT:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		var grid = GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 12)
-		grid.add_theme_constant_override("v_separation", 12)
 		list = grid
+		row.queue_free()
 	else:
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		var row = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
 		list = row
-	scroll.add_child(list)
+		grid.queue_free()
 
 ## パネルの外側にはみ出して置く引き出しボタン（パネルと一緒にスライドする）
-func _build_tab(tab_position: float) -> void:
-	tab_button = Button.new()
-	add_child(tab_button)
+func _setup_tab(tab_position: float) -> void:
+	tab_button = $Tab
 	match edge:
 		Edge.RIGHT: # パネルの左側
 			tab_button.anchor_top = tab_position; tab_button.anchor_bottom = tab_position
