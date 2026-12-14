@@ -1,0 +1,101 @@
+{
+  "format_version": 1,
+  "trees": [
+    {
+      "id": "rococo",
+      "tiers": [
+        {
+          "level": "I",
+          "cards": [
+            { "id": "light_infantry_deployment", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "line_steadiness", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "II",
+          "cards": [
+            { "id": "column_march", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "quick_about_face", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "III",
+          "cards": [
+            { "id": "agile_infantry_turn", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "double_column", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "Last",
+          "cards": [
+            { "id": "full_advance", "formation_status": "confirmed", "get_cp_cost": 1, "use_cp_cost": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neoclassical",
+      "tiers": [
+        {
+          "level": "I",
+          "cards": [
+            { "id": "long_range_battery", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "mobile_artillery", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "II",
+          "cards": [
+            { "id": "curved_fire", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "close_range_fire", "formation_status": "provisional", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "III",
+          "cards": [
+            { "id": "canister_shot", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "line_of_fire", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "Last",
+          "cards": [
+            { "id": "continuous_fire", "formation_status": "confirmed", "get_cp_cost": 1, "use_cp_cost": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "romantic",
+      "tiers": [
+        {
+          "level": "I",
+          "cards": [
+            { "id": "wing_encirclement", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "rapid_turn", "formation_status": "provisional", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "II",
+          "cards": [
+            { "id": "long_charge", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "pursuit", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "III",
+          "cards": [
+            { "id": "iron_cavalry_breakthrough", "formation_status": "confirmed", "get_cp_cost": 1 },
+            { "id": "evasive_maneuver", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        },
+        {
+          "level": "Last",
+          "cards": [
+            { "id": "full_charge", "formation_status": "confirmed", "get_cp_cost": 1 }
+          ]
+        }
+      ]
+    }
+  ]
+}
