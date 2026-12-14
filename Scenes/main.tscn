@@ -55,7 +55,7 @@ script = ExtResource("4_q28b7")
 script = ExtResource("5_leet3")
 grid_map = NodePath("../GridMap")
 units_parent = NodePath("../Units")
-initial_board_json = "res://Data/7x5_standard_board_setup.json"
+initial_board_json = "res://Data/Boards/9x11_standard_board_setup.json"
 unit_infantry = ExtResource("6_dmr4p")
 unit_cavalry = ExtResource("7_q28b7")
 unit_artillery = ExtResource("8_leet3")
@@ -73,7 +73,6 @@ script = ExtResource("11_cardm")
 game_main_script = NodePath("..")
 board_manager = NodePath("../BoardManager")
 unit_controller = NodePath("../Units")
-card_data_json = "res://Data/Card_Data.json"
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1839001526]
 auto_translate_mode = 1
@@ -98,15 +97,15 @@ unit_controller = NodePath("../../Units")
 
 [node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385]
 layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_top = -31.0
-offset_right = 119.0
-grow_vertical = 0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 40.0
+offset_bottom = 71.0
+grow_horizontal = 0
 offset_transform_enabled = true
-text = "Change Player
-"
+text = "[DEBUG] Change Player"
 script = SubResource("GDScript_wuto1")
 
 [node name="ExitButton" type="Button" parent="CanvasLayer/Control" unique_id=1073593501]
