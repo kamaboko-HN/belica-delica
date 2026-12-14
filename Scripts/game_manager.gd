@@ -3,7 +3,7 @@ extends Node3D
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
 @export var max_unit_controll_point: int = 2
-@export var victory_remaining_unit_count: int = 5 # 相手の残存兵数がこの数以下になったら勝利
+var initial_unit_count: Dictionary = {"player1": 0, "player2": 0} # 開始時の各プレイヤーのコマ数（勝利判定の基準）
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
 var is_game_over: bool = false
@@ -28,6 +28,7 @@ func _ready() -> void:
 	# 陣営を問わず駒が盤面から排除されたら残存兵数をチェック
 	board_manager.unit_removed.connect(_on_board_manager_unit_removed)
 	update_remaining_unit_count() # 初期配置はBoardManagerの_readyで完了済み
+	initial_unit_count = remaining_unit_count.duplicate() # 開始時の数を勝利判定の基準として保存
 
 func _process(delta: float) -> void:
 	if is_game_over:
@@ -138,13 +139,15 @@ func _on_board_manager_unit_removed(_unit: Node) -> void:
 ## 勝利を通知
 signal game_won(winner: String)
 
-## 勝利条件のチェック（相手の残存兵数が規定数以下になったら勝利）
+## 勝利条件のチェック（相手の残存兵数が、開始時の半数以下になったら勝利。端数は切り捨て）
 func check_victory() -> void:
 	if is_game_over:
 		return
 
 	for player in remaining_unit_count.keys():
-		if remaining_unit_count[_get_opponent(player)] <= victory_remaining_unit_count:
+		var opponent := _get_opponent(player)
+		var threshold: int = floori(initial_unit_count[opponent] / 2.0)
+		if remaining_unit_count[opponent] <= threshold:
 			is_game_over = true
 			_set_waiting_turn_end(false)
 			game_won.emit(player)
