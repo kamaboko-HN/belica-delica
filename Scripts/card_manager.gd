@@ -8,14 +8,12 @@ extends Node
 @export var board_manager: BoardManager
 @export var unit_controller: Node3D
 
-@export_group("Card Data")
-@export_file("*.json") var card_data_json: String
-
-var cards: Dictionary = {}          # キー: カードID, 値: カードデータ
+var cards: Dictionary = {}          # キー: カードID, 値: CardData
 var acquired_cards: Dictionary = {} # キー: カードID, 値: {"player": 獲得プレイヤー, "turn": 獲得したターン数}
 var available_cards: Array[String] = [] # 現在のターンプレイヤーが獲得可能なカードID
 var has_acquired_this_turn: bool = false # 1ターンに獲得できるカードは1枚まで
 const ACQUIRE_CP_COST := 1 # カード1枚を獲得するのに消費するCP
+const CARD_RESOURCE_DIR = "res://Data/Cards/"
 
 ## 獲得可能なカードの一覧が更新されたことを通知
 signal available_cards_changed(player: String, card_ids: Array[String])
@@ -23,7 +21,7 @@ signal available_cards_changed(player: String, card_ids: Array[String])
 signal card_acquired(player: String, card_id: String)
 
 func _ready() -> void:
-	load_card_data(card_data_json)
+	load_cards()
 
 	# 盤面が変わるたび・ターンが変わるたびに陣形をチェック
 	game_main_script.turn_changed.connect(_on_turn_changed)
@@ -38,51 +36,21 @@ func _ready() -> void:
 ## カードデータの読み込み			 ##
 ###################################
 
-## カードデータをJSONファイルから読み込み
-func load_card_data(file_path: String) -> void:
-	if not FileAccess.file_exists(file_path):
-		push_error("JSONファイルが見つかりません: " + file_path)
-		return
+## Data/Cards/ の .tres をすべて読み込む
+func load_cards() -> void:
+	cards.clear()
+	for file_name in DirAccess.get_files_at(CARD_RESOURCE_DIR):
+		if not file_name.ends_with(".tres"):
+			continue
+		var card: CardData = load(CARD_RESOURCE_DIR + file_name)
+		if card == null:
+			push_error("カードデータを読み込めません: " + file_name)
+			continue
+		cards[card.card_id] = card
 
-	var file = FileAccess.open(file_path, FileAccess.READ)
-	var json_text = file.get_as_text()
-	file.close()
-
-	var json = JSON.new()
-	var error = json.parse(json_text)
-	if error != OK:
-		push_error("JSONのパースに失敗しました (Error code: %d): %s" % [error, json.get_error_message()])
-		return
-
-	var data = json.data
-	if data.has("Card_Data"):
-		cards = data["Card_Data"]
-
-## カード表示用の CardData を取得
-## Data/Cards/<card_id>.tres があればそれを使い、無ければ Card_Data.json の内容から作成
+## カード表示用の CardData を取得（存在しなければ null）
 func get_card_view_data(card_id: String) -> CardData:
-	var tres_path = CARD_RESOURCE_DIR + card_id + ".tres"
-	if ResourceLoader.exists(tres_path):
-		return load(tres_path)
-
-	var card: Dictionary = cards.get(card_id, {})
-	var data = CardData.new()
-	data.card_id = card_id
-	data.title = card.get("title", card_id)
-	data.description = card.get("desc", "")
-	data.rank = int(card.get("rank", 1))
-	data.usage = CardData.Usage.ONE_TIME if card.get("usage", "passive") == "one_time" else CardData.Usage.PASSIVE
-	var effects: Array = card.get("effects", [])
-	data.target_unit = effects[0].get("target_unit", "All") if not effects.is_empty() else "All"
-
-	var formation: Array[CardData.FormationCell] = []
-	for row in card.get("require_formation", []):
-		for token in row:
-			formation.append(CardData.token_to_formation_cell(token))
-	data.formation = formation
-	return data
-
-const CARD_RESOURCE_DIR = "res://Data/Cards/"
+	return cards.get(card_id)
 
 ###################################
 ## 陣形の判定						 ##
@@ -162,7 +130,7 @@ func refresh_available_cards() -> void:
 			# 各カードはゲーム中に双方合わせて1枚のみ
 			if acquired_cards.has(card_id):
 				continue
-			if has_formation(player, cards[card_id].get("require_formation", [])):
+			if has_formation(player, cards[card_id].get_formation_tokens()):
 				available_cards.append(card_id)
 
 	available_cards_changed.emit(player, available_cards)
@@ -182,7 +150,7 @@ func acquire_card(player: String, card_id: String) -> void:
 	game_main_script.consume_unit_controll_point(player, ACQUIRE_CP_COST)
 
 	# 永続パッシブは獲得した瞬間から効果を発揮（使い切りは使用時に発動）
-	if cards[card_id].get("usage", "passive") == "passive":
+	if cards[card_id].usage == CardData.Usage.PASSIVE:
 		apply_card_effects(player, card_id)
 
 	card_acquired.emit(player, card_id)
@@ -200,7 +168,7 @@ func get_owned_cards(player: String) -> Array[String]:
 func can_use_one_time_card(player: String, card_id: String) -> bool:
 	if not acquired_cards.has(card_id) or acquired_cards[card_id]["player"] != player:
 		return false
-	if cards[card_id].get("usage", "passive") != "one_time":
+	if cards[card_id].usage != CardData.Usage.ONE_TIME:
 		return false
 	return game_main_script.turn_count > acquired_cards[card_id]["turn"]
 
@@ -223,7 +191,7 @@ func _on_control_point_changed(_player: String, _point: int) -> void:
 func apply_card_effects(player: String, card_id: String) -> void:
 	var player_unit_data: Dictionary = unit_controller.get_player_unit_data(player)
 
-	for effect in cards[card_id].get("effects", []):
+	for effect in cards[card_id].effects:
 		match effect.get("type", ""):
 			"add_move_vectors":
 				_add_vectors(player_unit_data, effect, "move_vectors", card_id)

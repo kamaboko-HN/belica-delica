@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Mobile_Artillery"
+title = "機動砲兵"
+description = ""
+formation = Array[int]([])

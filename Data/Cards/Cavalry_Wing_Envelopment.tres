@@ -9,3 +9,4 @@ title = "翼包囲の騎兵機動"
 description = "自軍の騎兵は、直進1〜2マスに加え「斜め前（1マス先）」または「2マス先の斜め前」へも移動できる。"
 target_unit = "Cavalry"
 formation = Array[int]([4, 0, 4, 0, 2, 0, 0, 0, 0])
+effects = Array[Dictionary]([{"type": "add_move_vectors", "target_unit": "Cavalry", "vectors": [{"x": -1, "z": 1}, {"x": 1, "z": 1}, {"x": -1, "z": 2}, {"x": 1, "z": 2}]}])

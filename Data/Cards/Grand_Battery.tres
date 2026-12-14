@@ -9,3 +9,4 @@ title = "大砲兵隊の連続砲火"
 description = "自軍の砲兵が射撃を行う際、その横（左右隣接マス）にいる自軍の砲兵も、同時に射撃を行ってよい。"
 target_unit = "Artillery"
 formation = Array[int]([0, 1, 0, 5, 5, 5, 0, 0, 0])
+effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Artillery", "flag": "linked_fire", "value": true}])

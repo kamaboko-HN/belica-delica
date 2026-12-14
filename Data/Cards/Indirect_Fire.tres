@@ -9,3 +9,4 @@ title = "曲射砲撃（味方透過）"
 description = "射撃時に味方のコマを撃破しない。敵コマの手前に味方コマがある場合、その味方を透過して敵コマのみを狙撃できる。"
 target_unit = "Artillery"
 formation = Array[int]([0, 3, 0, 0, 1, 0, 0, 5, 0])
+effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Artillery", "flag": "fire_through_allies", "value": true}])

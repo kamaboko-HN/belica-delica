@@ -2,8 +2,7 @@
 class_name CardData
 extends Resource
 
-# カード1枚分の表示用データ。インスペクターで編集し、CardView で表示する
-# ゲーム上の効果は Card_Data.json の同じ card_id のデータを参照する
+# カード1枚分のデータ。インスペクターで編集し、CardView で表示する。効果もここに持つ
 
 enum Usage {
 	PASSIVE,  # 永続パッシブ
@@ -53,7 +52,7 @@ enum FormationCell {
 	set(value):
 		target_unit = value
 		emit_changed()
-## 3x3 の陣形（左上から右へ、1行目が前列）。要素数は9
+## 3x3 の陣形（左上から右へ、1行目が前列）。要素数は9。空配列の場合は陣形なし（獲得不可）
 @export var formation: Array[FormationCell] = [
 	FormationCell.NULL, FormationCell.NULL, FormationCell.NULL,
 	FormationCell.NULL, FormationCell.NULL, FormationCell.NULL,
@@ -62,10 +61,18 @@ enum FormationCell {
 	set(value):
 		formation = value
 		emit_changed()
+## カードの効果。1要素は {"type": ..., "target_unit": ..., ...} の辞書
+## type: add_move_vectors / add_firing_coordinates / override_firing_coordinates / set_unit_flag
+@export var effects: Array[Dictionary] = []:
+	set(value):
+		effects = value
+		emit_changed()
 
-## Card_Data.json の require_formation と同じ形式 (3x3 の文字列配列) に変換
+## 陣形を 3x3 の文字列配列（"AlliesInfantry" など）に変換。陣形なしの場合は空配列
 func get_formation_tokens() -> Array:
 	var tokens: Array = []
+	if formation.is_empty():
+		return tokens
 	for row in range(3):
 		var row_tokens: Array[String] = []
 		for col in range(3):
@@ -75,7 +82,7 @@ func get_formation_tokens() -> Array:
 		tokens.append(row_tokens)
 	return tokens
 
-## Card_Data.json の文字列 → FormationCell（不明な文字列は NULL）
+## 陣形の文字列 → FormationCell（不明な文字列は NULL）
 static func token_to_formation_cell(token: String) -> FormationCell:
 	for cell in FormationCell.values():
 		if formation_cell_to_token(cell) == token:
