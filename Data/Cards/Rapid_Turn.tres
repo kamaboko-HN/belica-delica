@@ -6,11 +6,11 @@
 script = ExtResource("1_card")
 card_id = "Rapid_Turn"
 title = "急速回転"
-description = "そのターンに移動した騎兵は0CPで回転できる。"
+description = "1CPで発動。このターン、移動した騎兵は移動後に0CPで回転できる（回数無制限）。"
+usage = 2
 formation = Array[int]([4, 1, 0, 1, 4, 0, 0, 0, 0])
 effects = Array[Dictionary]([{
-"flag": "free_rotations_after_move",
+"count": -1,
 "target_unit": "Cavalry",
-"type": "set_unit_flag",
-"value": -1
+"type": "grant_free_rotation_after_move"
 }])

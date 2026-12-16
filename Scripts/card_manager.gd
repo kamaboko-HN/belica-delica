@@ -12,6 +12,7 @@ var cards: Dictionary = {}          # キー: カードID, 値: CardData
 var acquired_cards: Dictionary = {} # キー: カードID, 値: {"player": 獲得プレイヤー, "turn": 獲得したターン数}
 var available_cards: Array[String] = [] # 現在のターンプレイヤーが獲得可能なカードID
 var has_acquired_this_turn: bool = false # 1ターンに獲得できるカードは1枚まで
+var debug_all_acquirable: bool = false # デバッグ用: 段の開放と陣形の条件を無視して全カードを獲得可能にする
 var activated_this_turn: Dictionary = {} # 今ターンに発動済みの発動型カードID
 const ACTIVATE_CP_COST := 1 # 発動型カードを発動するのに消費するCP（敵を撃破して得る CP のプールから払う）
 const CARD_RESOURCE_DIR = "res://Data/Cards/"
@@ -210,13 +211,21 @@ func refresh_available_cards() -> void:
 			# 各カードはゲーム中に双方合わせて1枚のみ
 			if acquired_cards.has(card_id):
 				continue
-			# 選んだツリーの、開いている段のカードだけが獲得できる
-			if not is_card_unlocked(player, card_id):
-				continue
-			if has_formation(player, cards[card_id].get_formation_tokens()):
-				available_cards.append(card_id)
+			# デバッグ用の全獲得モードでは、段の開放と陣形の条件を無視する
+			if not debug_all_acquirable:
+				# 選んだツリーの、開いている段のカードだけが獲得できる
+				if not is_card_unlocked(player, card_id):
+					continue
+				if not has_formation(player, cards[card_id].get_formation_tokens()):
+					continue
+			available_cards.append(card_id)
 
 	available_cards_changed.emit(player, available_cards)
+
+## デバッグ用: 段の開放と陣形の条件を無視して、未獲得の全カードを獲得可能にするかを切り替える（1ターン1枚の制限は残す）
+func set_debug_all_acquirable(enabled: bool) -> void:
+	debug_all_acquirable = enabled
+	refresh_available_cards()
 
 ## 現在のターンプレイヤーが今すぐ獲得できるカードがあるか
 func has_acquirable_card() -> bool:
@@ -284,7 +293,9 @@ func activate_card(player: String, card_id: String) -> void:
 			"advance_all_units":
 				_advance_all_units(player, effect.get("target_unit", ""))
 			"grant_free_fire":
-				unit_controller.grant_free_fire(player, effect.get("count", 0))
+				unit_controller.grant_free_fire(player)
+			"grant_free_rotation_after_move":
+				unit_controller.grant_free_rotation_after_move(player, effect.get("target_unit", ""), effect.get("count", 0))
 			_:
 				push_warning("未実装の発動効果です: " + str(effect.get("type", "")))
 
@@ -292,23 +303,10 @@ func activate_card(player: String, card_id: String) -> void:
 	card_activated.emit(player, card_id)
 	refresh_available_cards()
 
-## 指定した兵科の味方を全員、同時に1マス前進させる
-## 前進先が空いていない駒（他の駒と衝突する駒を含む）は動かない。判定は前進前の盤面で行う
+## 全軍前進: 指定した兵科の味方の移動を、今ターン 0CP にする（移動は登録して、ターン終了時に解決する）
 func _advance_all_units(player: String, unit_type: String) -> void:
-	var moves: Array = [] # [駒, 前進先]
-	var destination_count: Dictionary = {} # 前進先 -> 向かう駒の数
-	for unit in board_manager.grid_data.values():
-		if not is_instance_valid(unit) or unit.team != player or unit.type != unit_type:
-			continue
-		var to_pos: Vector2i = unit.grid_pos + board_manager.get_unit_forward_vector(unit)
-		if not board_manager.is_in_board(to_pos) or not board_manager.is_empty(to_pos):
-			continue
-		moves.append([unit, to_pos])
-		destination_count[to_pos] = destination_count.get(to_pos, 0) + 1
-
-	for move in moves:
-		if destination_count[move[1]] == 1:
-			board_manager.move_unit(move[0], move[1])
+	# 今ターン、この兵科の移動は 0CP になる（移動は通常どおり登録し、解決時に動く）
+	unit_controller.grant_free_move(player, unit_type)
 
 func _on_turn_changed(_player: String) -> void:
 	has_acquired_this_turn = false
