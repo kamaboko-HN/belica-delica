@@ -303,6 +303,10 @@ func _on_unit_clicked(clicked_unit: Node3D) -> void:
 	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
 	debug_label.text = "クリックされたユニット: " + str(clicked_unit.type) + " (チーム: " + str(clicked_unit.team) + ")"
 
+	# CP が無い駒は行動できないので選択しない
+	if not game_main_script.has_unit_controll_point(clicked_unit.team):
+		return
+
 	# 手番の確認
 	if clicked_unit.team == game_main_script.get_current_turn_player():
 		if selected_unit_move_status_dict != null  or selected_unit_move_status_dict != {}:
@@ -364,11 +368,16 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 		var shooter: Node3D = selected_unit
 		# 連続射撃で残っている0CP射撃なら、行動（CP）を消費しない
 		var free_fire: bool = has_free_fire(shooter)
+		var fire_cost: int = 0 if free_fire else 1
+		if fire_cost > 0 and not game_main_script.has_unit_controll_point(shooter.team):
+			return
 		# 射撃は登録のみ。実際の射撃はターン終了時に行動キューを解決して行う
-		if not action_queue.add_fire(shooter, grid_pos, 0, free_fire):
+		if not action_queue.add_fire(shooter, grid_pos, fire_cost, free_fire):
 			return
 		if free_fire:
 			try_use_free_fire(shooter)
+		else:
+			game_main_script.consume_unit_controll_point(shooter.team)
 		send_clear_highlights()
 		deselect_unit()
 		return
@@ -387,9 +396,14 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 	# クリックされたマスが移動可能範囲に含まれているか確認
 	if grid_pos in valid_moves and can_enter:
 		print("移動を登録します -> ", grid_pos)
-		# 移動は登録のみ。実際の移動はターン終了時に行動キューを解決して行う（CP は使わない）
-		if not action_queue.add_move(selected_unit, grid_pos, 0):
+		var mover: Node3D = selected_unit
+		var mover_team: String = mover.team
+		if not game_main_script.has_unit_controll_point(mover_team):
 			return
+		# 移動は登録のみ（実際の移動はターン終了時）。1 CP を消費する
+		if not action_queue.add_move(mover, grid_pos, 1):
+			return
+		game_main_script.consume_unit_controll_point(mover_team)
 
 		send_clear_highlights()
 		deselect_unit()
@@ -428,10 +442,16 @@ func rotate_selected_unit(direction: int) -> void:
 	# 回転の行動を消費（移動後の無消費回転、または回転にCPを使わない砲兵（機動砲兵）は消費しない）
 	var free_left: int = free_rotations_left.get(selected_unit, 0)
 	var is_free: bool = free_left != 0
-	if not action_queue.add_rotate(selected_unit, direction, 0):
+	# 移動後の無消費回転、または回転に CP を使わない砲兵（機動砲兵）は CP を消費しない
+	var cost: int = 0 if is_free or not unit_data.get("rotation_costs_cp", true) else 1
+	if cost > 0 and not game_main_script.has_unit_controll_point(selected_unit.team):
+		return
+	if not action_queue.add_rotate(selected_unit, direction, cost):
 		return
 	if is_free and free_left > 0:
 		free_rotations_left[selected_unit] = free_left - 1
+	if cost > 0:
+		game_main_script.consume_unit_controll_point(selected_unit.team)
 
 	# 3. 1駒1行動のため選択を解除
 	send_clear_highlights()
@@ -492,6 +512,9 @@ func _on_action_cancel_pressed(unit: Node3D) -> void:
 	var entry: Dictionary = action_queue.cancel(unit)
 	if entry.is_empty():
 		return
+	var cost: int = entry["cost"]
+	if cost > 0:
+		game_main_script.refund_unit_controll_point(unit.team, cost)
 	if entry.get("free_fire", false):
 		free_fire_remaining[unit.team] = free_fire_remaining.get(unit.team, 0) + 1
 

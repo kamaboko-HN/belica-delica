@@ -2,8 +2,10 @@ extends Node3D
 
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
-const INITIAL_CONTROL_POINT := 1 # 開始時の CP（発動型カードの発動に使う。行動には使わない）
+const INITIAL_CONTROL_POINT := 5 # 開始時の CP（両プレイヤー共通）
 const KILL_CP_REWARD := 1 # 敵を撃破するたびに得る CP
+const MAX_CONTROL_POINT := 5 # CP の上限
+const CP_RECOVERY_PER_TURN := 5 # ターン開始時に回復する CP（上限まで）
 var initial_unit_count: Dictionary = {"player1": 0, "player2": 0} # 開始時の各プレイヤーのコマ数（勝利判定の基準）
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
@@ -122,6 +124,7 @@ func change_turn_player() -> void:
 		
 	turn_count += 1
 	_change_player_camera_to_turn_player()
+	_recover_control_point(get_current_turn_player()) # 新しいターンプレイヤーの CP を回復（上限まで）
 	_set_waiting_turn_end(true) # ターン終了はボタンでのみ行う（CP による自動終了は無い）
 	update_remaining_unit_count()
 	turn_changed.emit(get_current_turn_player())
@@ -135,6 +138,18 @@ func _change_player_camera_to_turn_player() -> void:
 
 ## CP が変わったことを通知（CP 表示の更新用）
 signal control_point_changed(player: String, point: int)
+
+## 登録を取り消した行動の CP を返す（上限 MAX_CONTROL_POINT まで）
+func refund_unit_controll_point(player: String, amount: int = 1) -> void:
+	if player in unit_controll_point.keys():
+		unit_controll_point[player] = mini(unit_controll_point[player] + amount, MAX_CONTROL_POINT)
+		control_point_changed.emit(player, unit_controll_point[player])
+
+## ターン開始時の CP 回復（上限 MAX_CONTROL_POINT まで）
+func _recover_control_point(player: String) -> void:
+	if player in unit_controll_point.keys():
+		unit_controll_point[player] = mini(unit_controll_point[player] + CP_RECOVERY_PER_TURN, MAX_CONTROL_POINT)
+		control_point_changed.emit(player, unit_controll_point[player])
 
 ## プレイヤーのユニットコントロールポイントをリセット
 func _rest_unit_controll_point(player: String) -> void:
@@ -164,7 +179,7 @@ func _on_board_manager_unit_removed(unit: Node) -> void:
 	# 解決中は行動した陣営（acting_player）が撃破者。解決中でなければターンプレイヤー
 	var attacker: String = acting_player if acting_player != "" else get_current_turn_player()
 	if unit.get("team") != attacker and unit_controll_point.has(attacker):
-		unit_controll_point[attacker] += KILL_CP_REWARD
+		unit_controll_point[attacker] = mini(unit_controll_point[attacker] + KILL_CP_REWARD, MAX_CONTROL_POINT)
 		control_point_changed.emit(attacker, unit_controll_point[attacker])
 	update_remaining_unit_count()
 	check_victory()
