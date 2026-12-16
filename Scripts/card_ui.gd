@@ -178,11 +178,12 @@ func _on_turn_changed(_player: String) -> void:
 
 ## ターンプレイヤーの残りCP を表示する
 func _refresh_cp_label() -> void:
-	var player: String = game_main_script.get_current_turn_player()
+	# オンラインでは自分の陣営のCPに固定する（手番に関係なく）
+	var player: String = game_main_script.get_viewer_team()
 	var point: int = game_main_script.unit_controll_point.get(player, 0)
 	cp_label.text = "残りCP: %d" % point
 
-	# 背景にターンプレイヤーのチームカラーの透かしを敷く（文字が読めるよう余白を付ける）
+	# 背景に表示する陣営のチームカラーの透かしを敷く（文字が読めるよう余白を付ける）
 	var watermark := StyleBoxFlat.new()
 	watermark.bg_color = TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))
 	watermark.set_corner_radius_all(6)

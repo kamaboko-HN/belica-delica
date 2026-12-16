@@ -13,25 +13,25 @@ var _panel: PanelContainer
 var _port_edit: LineEdit
 var _address_edit: LineEdit
 var _status: Label
+var _ip_row: HBoxContainer # ホストのIPアドレス（選択してコピーできる）
+var _ip_edit: LineEdit
+var _ip_text := ""
 var _menu_box: VBoxContainer
 var _cancel_button: Button
 var _finished := false # 対局の準備へ進んだか（二重に進まないように）
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# CanvasLayer 直下の Control は親の大きさを持たないため、画面サイズに合わせて自分で広げ、中央に置く
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dim = dim
 	add_child(dim)
 
 	_panel = PanelContainer.new()
 	add_child(_panel)
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_panel.custom_minimum_size = Vector2(460, 0)
 
 	var root := VBoxContainer.new()
@@ -79,6 +79,16 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_status)
 
+	# IPアドレスは入力欄で表示し、マウスで選んで Ctrl+C でコピーできるようにする（入力はできないよう、変更されたら元に戻す）
+	_ip_row = HBoxContainer.new()
+	_ip_row.add_child(_make_label("IPアドレス"))
+	_ip_edit = LineEdit.new()
+	_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ip_edit.text_changed.connect(_on_ip_text_changed)
+	_ip_row.add_child(_ip_edit)
+	_ip_row.hide()
+	root.add_child(_ip_row)
+
 	_cancel_button = _make_button("キャンセル")
 	_cancel_button.pressed.connect(_on_cancel_pressed)
 	_cancel_button.hide()
@@ -86,6 +96,18 @@ func _ready() -> void:
 
 	NetworkSession.session_started.connect(_on_session_started)
 	NetworkSession.session_failed.connect(_on_session_failed)
+	get_viewport().size_changed.connect(_fit_to_viewport)
+	_fit_to_viewport()
+
+var _dim: ColorRect
+
+## 画面全体を覆い、パネルを中央に置く（サイズ変更にも追従）
+func _fit_to_viewport() -> void:
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
+	_dim.position = Vector2.ZERO
+	_dim.size = size
+	_panel.position = (size - _panel.get_combined_minimum_size()) / 2.0
 
 func _make_button(text: String) -> Button:
 	var button := Button.new()
@@ -112,7 +134,10 @@ func _on_host_pressed() -> void:
 	if err != OK:
 		_status.text = "ホストを開始できませんでした（ポート %d / エラー %d）" % [port, err]
 		return
-	_status.text = "参加者を待っています\nIPアドレス: %s\nポート: %d" % [_local_addresses_text(), port]
+	_status.text = "参加者を待っています\nポート: %d" % port
+	_ip_text = _local_addresses_text()
+	_ip_edit.text = _ip_text
+	_ip_row.show()
 	_show_waiting()
 
 func _on_join_pressed() -> void:
@@ -134,11 +159,13 @@ func _on_join_pressed() -> void:
 func _on_cancel_pressed() -> void:
 	NetworkSession.close()
 	_status.text = ""
+	_ip_row.hide()
 	_menu_box.show()
 	_cancel_button.hide()
 
 func _on_session_failed(reason: String) -> void:
 	_status.text = reason
+	_ip_row.hide()
 	_menu_box.show()
 	_cancel_button.hide()
 
@@ -146,6 +173,10 @@ func _on_session_failed(reason: String) -> void:
 func _show_waiting() -> void:
 	_menu_box.hide()
 	_cancel_button.show()
+
+## 入力欄の内容を変えられても、IPアドレスに戻す（コピーだけできるようにする）
+func _on_ip_text_changed(_new_text: String) -> void:
+	_ip_edit.text = _ip_text
 
 func _on_session_started() -> void:
 	_finish()

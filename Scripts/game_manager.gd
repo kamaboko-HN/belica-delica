@@ -66,6 +66,7 @@ func start_match(trees: Dictionary) -> void:
 	_set_waiting_turn_end(true) # ターン終了はボタンでのみ行う（CP による自動終了は無い）
 	card_manager.refresh_available_cards()
 	get_tree().paused = false
+	_change_player_camera_to_turn_player() # 対局開始時に、自分の陣営のカメラへ切り替える（オンライン）
 	match_begun.emit()
 
 ## ツリーを選ぶ（陣営ごとに1回。両方そろうと対局を始める）
@@ -243,12 +244,17 @@ func change_turn_player() -> void:
 	update_remaining_unit_count()
 	turn_changed.emit(get_current_turn_player())
 
-## カメラを現在のターンプレイヤーに合わせる関数
+## カメラを、このマシンで見る陣営に合わせる関数（オンラインは自分の陣営に固定、オフラインは手番の陣営）
 func _change_player_camera_to_turn_player() -> void:
-	for player_name in turn_player:
-		# ターン中のプレイヤーのカメラだけを true にし、それ以外を false に設定
-		if player_cameras.has(player_name):
-			player_cameras[player_name].current = turn_player[player_name]
+	var viewer := get_viewer_team()
+	for player_name in player_cameras.keys():
+		player_cameras[player_name].current = player_name == viewer
+
+## このマシンで画面を見る陣営。オンラインでは自分の陣営に固定（手番に関係なく）、オフラインでは手番の陣営
+func get_viewer_team() -> String:
+	if NetworkSession.is_online and NetworkSession.local_team != "":
+		return NetworkSession.local_team
+	return get_current_turn_player()
 
 ## CP が変わったことを通知（CP 表示の更新用）
 signal control_point_changed(player: String, point: int)
