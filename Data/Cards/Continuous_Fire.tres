@@ -7,6 +7,6 @@ script = ExtResource("1_card")
 card_id = "Continuous_Fire"
 usage = 2
 title = "連続射撃"
-description = "1CPの消費で発動でき、1ターンに1回使用可能。任意の砲兵3つが0CPで射撃できる。"
+description = "1CPの消費で発動でき、1ターンに1回使用可能。このターン、自軍の砲兵の射撃は0CPで行える。"
 formation = Array[int]([5, 5, 5, 5, 1, 5, 1, 5, 1])
 effects = Array[Dictionary]([{"type": "grant_free_fire", "target_unit": "Artillery", "count": 3}])

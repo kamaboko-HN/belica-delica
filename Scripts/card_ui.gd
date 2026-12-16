@@ -155,6 +155,9 @@ func _on_available_cards_changed(_player: String, card_ids: Array[String]) -> vo
 
 ## 獲得ボタン: 今ターンに獲得できるカードを一覧で表示する
 func _on_acquire_button_pressed() -> void:
+	# 相手の手番（オンライン）や解決中は、獲得の一覧を開かない
+	if not game_main_script.can_act_locally():
+		return
 	var ids: Array[String] = card_manager.available_cards
 	if ids.is_empty():
 		header_label.text = "今は獲得できるカードがありません（CP・陣形・段の開放を確認）"
@@ -164,7 +167,9 @@ func _on_acquire_button_pressed() -> void:
 	card_panel.show()
 
 func _on_card_chosen(card_id: String) -> void:
-	card_manager.acquire_card(game_main_script.get_current_turn_player(), card_id)
+	if not game_main_script.can_act_locally():
+		return
+	game_main_script.submit("acquire", [game_main_script.get_current_turn_player(), card_id])
 	card_panel.hide()
 
 ## ターンが変わったら残りCPの表示を更新する

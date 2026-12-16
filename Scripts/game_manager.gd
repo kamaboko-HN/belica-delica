@@ -21,6 +21,13 @@ var turn_count: int = 1 # ゲーム開始からの通算ターン数（ターン
 }
 @onready var board_manager: BoardManager = $BoardManager
 @onready var card_manager: CardManager = $CardManager
+@onready var unit_controller: Node3D = $Units
+@onready var tree_menu: Control = $CanvasLayer/TreeSelectMenu
+
+## 各陣営が選んだカードツリー（両方そろうと対局を始める）
+var pending_trees: Dictionary = {"player1": "", "player2": ""}
+## 対局の準備（ツリー選択）が始まったことを通知
+signal match_begun
 
 ## CP が0でもカードを獲得できるため、ターン終了を待っている状態か
 var is_waiting_turn_end: bool = false
@@ -37,18 +44,125 @@ func _ready() -> void:
 	update_remaining_unit_count() # 初期配置はBoardManagerの_readyで完了済み
 	initial_unit_count = remaining_unit_count.duplicate() # 開始時の数を勝利判定の基準として保存
 
+	# オンライン対戦: 受け取った操作を適用できるよう登録し、起動時の画面（ローカル / ホスト / 参加）を出す
+	NetworkSession.bind_game(self)
+	NetworkSession.peer_lost.connect(_on_peer_lost)
+	var lobby := LobbyMenu.new()
+	$CanvasLayer.add_child(lobby)
+	lobby.session_ready.connect(_on_session_ready)
+
 func _process(delta: float) -> void:
 	if is_game_over:
 		return
 
+## 起動時の画面で準備ができた（ローカル、または相手と接続できた）。ツリー選択を始める
+func _on_session_ready() -> void:
+	tree_menu.begin()
 
-## ツリー選択メニューから呼ぶ。選ばれたツリーで対局を始める（一時停止を解除）
+## ツリー選択メニューの対局開始（両方のツリーがそろった）
 func start_match(trees: Dictionary) -> void:
 	selected_trees = trees.duplicate()
 	match_started = true
 	_set_waiting_turn_end(true) # ターン終了はボタンでのみ行う（CP による自動終了は無い）
 	card_manager.refresh_available_cards()
 	get_tree().paused = false
+	match_begun.emit()
+
+## ツリーを選ぶ（陣営ごとに1回。両方そろうと対局を始める）
+func select_tree(team: String, tree_id: String) -> bool:
+	if match_started or not pending_trees.has(team) or pending_trees[team] != "":
+		return false
+	pending_trees[team] = tree_id
+	if pending_trees["player1"] != "" and pending_trees["player2"] != "":
+		start_match(pending_trees)
+	return true
+
+###################################
+## 操作の適用（ローカル・相手の両方）##
+###################################
+
+## このマシンの操作として、行動を適用し、オンラインなら相手にも送る（適用できなければ送らない）
+## 戻り値: 適用できたか（apply_command の戻り値）
+func submit(cmd: String, args: Array = []) -> Variant:
+	var result: Variant = apply_command(cmd, args)
+	if result == false:
+		return false
+	if NetworkSession.is_online:
+		NetworkSession.send_command(cmd, args)
+	return result
+
+## 操作を盤面に適用する。ローカルの操作も、相手から届いた操作もここで同じように適用する
+## 戻り値: 適用できたか
+func apply_command(cmd: String, args: Array) -> Variant:
+	match cmd:
+		"select_tree":
+			return select_tree(args[0], args[1])
+		"acquire":
+			if args[0] != get_current_turn_player() or not args[1] in card_manager.available_cards:
+				return false
+			card_manager.acquire_card(args[0], args[1])
+			return true
+		"activate":
+			if not card_manager.can_activate_card(args[0], args[1]):
+				return false
+			card_manager.activate_card(args[0], args[1])
+			return true
+		"end_turn":
+			if not is_waiting_turn_end:
+				return false
+			end_turn() # 解決が終わるまで待つ処理なので、ここでは待たずに始めるだけ
+			return true
+		"move":
+			return unit_controller.apply_move(args[0], args[1])
+		"rotate":
+			return unit_controller.apply_rotate(args[0], args[1])
+		"fire":
+			return unit_controller.apply_fire(args[0], args[1])
+		"cancel":
+			return unit_controller.apply_cancel(args[0])
+	push_error("未知の操作です: " + cmd)
+	return false
+
+## 今このマシンの操作として、手番の操作を受け付けられるか（相手の手番・解決中・終了後は false）
+func can_act_locally() -> bool:
+	if not match_started or is_game_over or is_resolving:
+		return false
+	return NetworkSession.is_local_team(get_current_turn_player())
+
+## 相手が切断した: 対局を中断し、タイトル（起動時の画面）へ戻すボタンを出す
+func _on_peer_lost() -> void:
+	if is_game_over:
+		return
+	get_tree().paused = false
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.add_theme_constant_override("separation", 16)
+	layer.add_child(box)
+	var message := Label.new()
+	message.text = "相手が切断しました"
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.add_theme_font_size_override("font_size", 40)
+	box.add_child(message)
+	var back := Button.new()
+	back.text = "タイトルへ戻る"
+	back.custom_minimum_size = Vector2(240, 48)
+	back.pressed.connect(_return_to_title)
+	box.add_child(back)
+
+## 接続を閉じて、起動時の画面からやり直す
+func _return_to_title() -> void:
+	NetworkSession.close()
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 ## プレイヤーに行動できるCPが残っているか
 func has_unit_controll_point(player: String) -> bool:

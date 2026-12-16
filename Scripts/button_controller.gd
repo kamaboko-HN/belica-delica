@@ -44,6 +44,9 @@ func _ready() -> void:
 		_create_debug_remove_button()
 		_create_debug_all_acquirable_button()
 
+	# オンライン対戦では、手番の切り替え・デバッグ用の操作（相手と同期しない）を出さない
+	game_main_script.match_begun.connect(_on_match_begun)
+
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(_delta: float) -> void:
@@ -63,6 +66,14 @@ func _process(_delta: float) -> void:
 		return
 	_place_rotate_buttons(cam.unproject_position(_rotate_target.global_position))
 	
+func _on_match_begun() -> void:
+	if not NetworkSession.is_online:
+		return
+	change_player_button.hide()
+	for child in get_children():
+		if child is Button and child.text.begins_with("[DEBUG]"):
+			child.hide()
+
 func _on_exit_button_pressed() -> void:
 	# ゲーム（アプリケーション）を終了する
 	get_tree().quit()

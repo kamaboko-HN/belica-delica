@@ -11,7 +11,8 @@ func _ready() -> void:
 	pressed.connect(_on_pressed)
 
 func _on_turn_end_waiting_changed(waiting: bool) -> void:
-	if waiting:
+	# 相手の手番（オンライン）の間は、ターン終了ボタンを出さない
+	if waiting and game_main_script.can_act_locally():
 		_pop_in()
 	else:
 		hide()
@@ -27,7 +28,8 @@ func _pop_in() -> void:
 	tween.tween_property(self, "modulate:a", 1.0, 0.2)
 
 func _on_pressed() -> void:
-	game_main_script.end_turn()
+	if game_main_script.can_act_locally():
+		game_main_script.submit("end_turn")
 
 func _on_game_won(_winner: String) -> void:
 	hide()

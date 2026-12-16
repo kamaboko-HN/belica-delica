@@ -36,7 +36,8 @@ func is_cell_targeted(cell: Vector2i, team: String) -> bool:
 func add_move(unit: Node3D, target: Vector2i, cost: int) -> bool:
 	if has_action(unit) or is_cell_targeted(target, unit.team):
 		return false
-	entries.append({"unit": unit, "team": unit.team, "type": Type.MOVE, "target": target, "direction": 0, "cost": cost})
+	# offset は登録時の移動量。解決時は駒の今の位置に足して移動先を求める（押し出された駒は、押された地点から同じ移動量で動く）
+	entries.append({"unit": unit, "team": unit.team, "type": Type.MOVE, "target": target, "offset": target - unit.grid_pos, "direction": 0, "cost": cost})
 	changed.emit()
 	return true
 

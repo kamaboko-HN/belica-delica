@@ -9,7 +9,7 @@ extends Node
 @export var unit_controller: Node3D
 
 var cards: Dictionary = {}          # キー: カードID, 値: CardData
-var acquired_cards: Dictionary = {} # キー: カードID, 値: {"player": 獲得プレイヤー, "turn": 獲得したターン数}
+var acquired_cards: Dictionary = {"player1": {}, "player2": {}} # プレイヤーごとの取得済みカード。キー: プレイヤー, 値: {カードID: {"turn": 獲得したターン数}}
 var available_cards: Array[String] = [] # 現在のターンプレイヤーが獲得可能なカードID
 var has_acquired_this_turn: bool = false # 1ターンに獲得できるカードは1枚まで
 var debug_all_acquirable: bool = false # デバッグ用: 段の開放と陣形の条件を無視して全カードを獲得可能にする
@@ -106,7 +106,11 @@ func is_card_unlocked(player: String, card_id: String) -> bool:
 ## 指定プレイヤーが、キー（小文字のカードID）のカードを取得済みか
 func _is_acquired_by(player: String, key: String) -> bool:
 	var card_id: String = card_id_by_key.get(key, "")
-	return acquired_cards.has(card_id) and acquired_cards[card_id]["player"] == player
+	return has_acquired(player, card_id)
+
+## 指定プレイヤーが、そのカードを取得済みか
+func has_acquired(player: String, card_id: String) -> bool:
+	return acquired_cards.get(player, {}).has(card_id)
 
 ## カード表示用の CardData を取得（存在しなければ null）
 func get_card_view_data(card_id: String) -> CardData:
@@ -208,8 +212,8 @@ func refresh_available_cards() -> void:
 	# 獲得は1ターンに1枚まで（CP は使わない）
 	if not has_acquired_this_turn and not game_main_script.is_game_over:
 		for card_id in cards.keys():
-			# 各カードはゲーム中に双方合わせて1枚のみ
-			if acquired_cards.has(card_id):
+			# 各カードは、そのプレイヤーがゲーム中に1枚だけ取得できる（相手の取得は影響しない）
+			if has_acquired(player, card_id):
 				continue
 			# デバッグ用の全獲得モードでは、段の開放と陣形の条件を無視する
 			if not debug_all_acquirable:
@@ -237,7 +241,7 @@ func acquire_card(player: String, card_id: String) -> void:
 	if player != game_main_script.get_current_turn_player() or not card_id in available_cards:
 		return
 
-	acquired_cards[card_id] = {"player": player, "turn": game_main_script.turn_count}
+	acquired_cards[player][card_id] = {"turn": game_main_script.turn_count}
 	has_acquired_this_turn = true
 
 	# 永続パッシブは獲得した瞬間から効果を発揮（使い切りは使用時に発動）
@@ -250,32 +254,31 @@ func acquire_card(player: String, card_id: String) -> void:
 ## プレイヤーが所持しているカードIDの一覧
 func get_owned_cards(player: String) -> Array[String]:
 	var owned: Array[String] = []
-	for card_id in acquired_cards.keys():
-		if acquired_cards[card_id]["player"] == player:
-			owned.append(card_id)
+	for card_id in acquired_cards.get(player, {}).keys():
+		owned.append(card_id)
 	return owned
 
 ## プレイヤーが所持している発動型カードのID一覧（手札に並べる用）
 func get_owned_activation_cards(player: String) -> Array[String]:
 	var owned: Array[String] = []
-	for card_id in acquired_cards.keys():
-		if acquired_cards[card_id]["player"] == player and cards[card_id].usage == CardData.Usage.ACTIVATION:
+	for card_id in acquired_cards.get(player, {}).keys():
+		if cards[card_id].usage == CardData.Usage.ACTIVATION:
 			owned.append(card_id)
 	return owned
 
 ## 使い切りカードが使用可能か（獲得した次のターンから使用可能）
 func can_use_one_time_card(player: String, card_id: String) -> bool:
-	if not acquired_cards.has(card_id) or acquired_cards[card_id]["player"] != player:
+	if not has_acquired(player, card_id):
 		return false
 	if cards[card_id].usage != CardData.Usage.ONE_TIME:
 		return false
-	return game_main_script.turn_count > acquired_cards[card_id]["turn"]
+	return game_main_script.turn_count > acquired_cards[player][card_id]["turn"]
 
 ## 発動型カードを、CPを消費して発動する（1ターンに1回まで）
 func can_activate_card(player: String, card_id: String) -> bool:
 	if player != game_main_script.get_current_turn_player() or game_main_script.is_game_over:
 		return false
-	if not acquired_cards.has(card_id) or acquired_cards[card_id]["player"] != player:
+	if not has_acquired(player, card_id):
 		return false
 	if cards[card_id].usage != CardData.Usage.ACTIVATION or activated_this_turn.has(card_id):
 		return false
