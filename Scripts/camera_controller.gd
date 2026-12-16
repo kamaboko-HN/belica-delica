@@ -23,9 +23,11 @@ var player: String = "player1"
 # ホイールボタン（中クリック）が押されているかどうかのフラグ
 var is_panning: bool = false
 var is_positioned: bool = false
+# 重ね表示（カードツリーなど）の間は true にして、マウスホイール等のカメラ操作を止める
+var input_blocked: bool = false
 
 func _ready() -> void:
-	pass
+	add_to_group("camera_controllers")
 
 func _process(delta: float) -> void:
 	
@@ -61,6 +63,9 @@ func _process(delta: float) -> void:
 			global_position += move_vector.normalized() * keyboard_move_speed * delta
 
 func _unhandled_input(event: InputEvent) -> void:
+	if input_blocked:
+		return
+
 	# --------------------------------------------------
 	# 2. マウスホイール (インプットマップ) によるZoom
 	# --------------------------------------------------

@@ -1,0 +1,280 @@
+[gd_scene format=3 uid="uid://c7rdamk3lfjqn"]
+
+[ext_resource type="Script" uid="uid://jss8gmd2s3ya" path="res://Scripts/card_tree_view.gd" id="1_treeview"]
+[ext_resource type="PackedScene" path="res://Scenes/card_slot.tscn" id="2_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.12, 0.1, 0.09, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.45, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="CardTreeView" type="Control" unique_id=1119266006]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_treeview")
+slot_scene = ExtResource("2_slot")
+
+[node name="Background" type="ColorRect" parent="." unique_id=84166214]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1160431418]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Scroll" type="ScrollContainer" parent="Margin" unique_id=202928820]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Trees" type="HBoxContainer" parent="Margin/Scroll" unique_id=1595851652]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="RococoTree" type="PanelContainer" parent="Margin/Scroll/Trees" unique_id=270078451]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="Column" type="VBoxContainer" parent="Margin/Scroll/Trees/RococoTree" unique_id=1793016147]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1900820042]
+layout_mode = 2
+text = "ロココ・ツリー"
+horizontal_alignment = 1
+
+[node name="TitleButton" type="Button" parent="Margin/Scroll/Trees/RococoTree/Column"]
+visible = false
+layout_mode = 2
+text = "ロココ・ツリー"
+
+[node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1303956424]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierI" unique_id=240875583]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "I"
+horizontal_alignment = 1
+
+[node name="TierII" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1890636448]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierII" unique_id=610720104]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "II"
+horizontal_alignment = 1
+
+[node name="TierIII" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=143490338]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierIII" unique_id=1071984748]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "III"
+horizontal_alignment = 1
+
+[node name="TierLast" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1281052750]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierLast" unique_id=858867089]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "Extra"
+horizontal_alignment = 1
+
+[node name="NeoclassicalTree" type="PanelContainer" parent="Margin/Scroll/Trees" unique_id=1889579539]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="Column" type="VBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree" unique_id=663286137]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=312288333]
+layout_mode = 2
+text = "新古典・ツリー"
+horizontal_alignment = 1
+
+[node name="TitleButton" type="Button" parent="Margin/Scroll/Trees/NeoclassicalTree/Column"]
+visible = false
+layout_mode = 2
+text = "新古典・ツリー"
+
+[node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=673741612]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierI" unique_id=1281479460]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "I"
+horizontal_alignment = 1
+
+[node name="TierII" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=1526064324]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierII" unique_id=31112885]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "II"
+horizontal_alignment = 1
+
+[node name="TierIII" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=51945493]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierIII" unique_id=1569648533]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "III"
+horizontal_alignment = 1
+
+[node name="TierLast" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=1408643249]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierLast" unique_id=1263653495]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "Extra"
+horizontal_alignment = 1
+
+[node name="RomanticTree" type="PanelContainer" parent="Margin/Scroll/Trees" unique_id=252229924]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="Column" type="VBoxContainer" parent="Margin/Scroll/Trees/RomanticTree" unique_id=1179189116]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=704601967]
+layout_mode = 2
+text = "ロマン・ツリー"
+horizontal_alignment = 1
+
+[node name="TitleButton" type="Button" parent="Margin/Scroll/Trees/RomanticTree/Column"]
+visible = false
+layout_mode = 2
+text = "ロマン・ツリー"
+
+[node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=1509497474]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierI" unique_id=280479981]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "I"
+horizontal_alignment = 1
+
+[node name="TierII" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=1939385059]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierII" unique_id=1768873182]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "II"
+horizontal_alignment = 1
+
+[node name="TierIII" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=1893867029]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierIII" unique_id=834172283]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "III"
+horizontal_alignment = 1
+
+[node name="TierLast" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=802275741]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierLast" unique_id=604156840]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "Extra"
+horizontal_alignment = 1
+
+[node name="SelectionPrompt" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 12.0
+offset_right = 320.0
+offset_bottom = 52.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="." unique_id=1963302488]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -136.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 44.0
+grow_horizontal = 0
+text = "閉じる"

@@ -12,6 +12,11 @@
 [ext_resource type="Script" uid="uid://bkalxf6fwv1sn" path="res://Scripts/button_controller.gd" id="10_leet3"]
 [ext_resource type="Script" uid="uid://cb30fujb10rdt" path="res://Scripts/card_manager.gd" id="11_cardm"]
 [ext_resource type="Script" uid="uid://dnrbyhner0886" path="res://Scripts/card_ui.gd" id="12_cardu"]
+[ext_resource type="Script" path="res://Scripts/open_card_tree_button.gd" id="13_treebtn"]
+[ext_resource type="PackedScene" path="res://Scenes/card_tree_view.tscn" id="14_treeview"]
+[ext_resource type="PackedScene" path="res://Scenes/activation_hand.tscn" id="15_hand"]
+[ext_resource type="PackedScene" path="res://Scenes/end_turn_button.tscn" id="16_endturn"]
+[ext_resource type="PackedScene" path="res://Scenes/tree_select_menu.tscn" id="17_treemenu"]
 
 [sub_resource type="GDScript" id="GDScript_wuto1"]
 script/source = "extends Button
@@ -175,6 +180,15 @@ grow_horizontal = 2
 grow_vertical = 0
 text = "右回転 ↻"
 
+[node name="CardTreeButton" type="Button" parent="CanvasLayer/Control"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 200.0
+offset_bottom = 48.0
+text = "カードツリーを見る"
+script = ExtResource("13_treebtn")
+tree_view_scene = ExtResource("14_treeview")
+
 [node name="CardUI" type="Control" parent="CanvasLayer" unique_id=905172634 node_paths=PackedStringArray("game_main_script", "card_manager")]
 layout_mode = 3
 anchors_preset = 15
@@ -187,6 +201,25 @@ script = ExtResource("12_cardu")
 game_main_script = NodePath("../..")
 card_manager = NodePath("../../CardManager")
 
+[node name="AcquireButton" type="Button" parent="CanvasLayer/CardUI"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 64.0
+offset_right = 200.0
+offset_bottom = 112.0
+text = "カードを獲得"
+
+[node name="ActivationHand" parent="CanvasLayer" node_paths=PackedStringArray("game_main_script", "card_manager") instance=ExtResource("15_hand")]
+game_main_script = NodePath("../..")
+card_manager = NodePath("../../CardManager")
+
+[node name="EndTurnButton" parent="CanvasLayer" node_paths=PackedStringArray("game_main_script") instance=ExtResource("16_endturn")]
+game_main_script = NodePath("../..")
+
+[node name="TreeSelectMenu" parent="CanvasLayer" node_paths=PackedStringArray("game_main_script") instance=ExtResource("17_treemenu")]
+game_main_script = NodePath("../..")
+
+[connection signal="pressed" from="CanvasLayer/CardUI/AcquireButton" to="CanvasLayer/CardUI" method="_on_acquire_button_pressed"]
 [connection signal="turn_changed" from="." to="Units" method="_on_main_game_turn_changed"]
 [connection signal="cell_clicked" from="GridMap" to="Units" method="_on_grid_map_cell_clicked"]
 [connection signal="highlighted" from="BoardManager" to="Units" method="_on_board_manager_highlighted"]

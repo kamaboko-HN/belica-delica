@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/hand_card.gd" id="1_hc"]
+[ext_resource type="PackedScene" uid="uid://c240my3cp8fdw" path="res://Scenes/card_view.tscn" id="2_view"]
+
+[node name="HandCard" type="Control"]
+custom_minimum_size = Vector2(126, 176)
+layout_mode = 0
+offset_right = 126.0
+offset_bottom = 176.0
+mouse_filter = 2
+script = ExtResource("1_hc")
+
+[node name="View" parent="." instance=ExtResource("2_view")]
+mouse_filter = 2
+scale = Vector2(0.2, 0.2)
+
+[node name="ClickArea" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+flat = true

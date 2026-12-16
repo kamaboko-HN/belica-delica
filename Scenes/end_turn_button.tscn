@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/end_turn_button.gd" id="1_et"]
+
+[node name="EndTurnButton" type="Button"]
+visible = false
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -100.0
+offset_top = -52.0
+offset_right = 100.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "ターン終了"
+script = ExtResource("1_et")

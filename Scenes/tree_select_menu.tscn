@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/tree_select_menu.gd" id="1_tsm"]
+[ext_resource type="PackedScene" path="res://Scenes/card_tree_view.tscn" id="2_tv"]
+
+[node name="TreeSelectMenu" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tsm")
+
+[node name="TreeView" parent="." instance=ExtResource("2_tv")]

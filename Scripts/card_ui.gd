@@ -20,6 +20,7 @@ const TEAM_WATERMARK_COLORS := {
 var cp_label: Label
 var card_panel: PanelContainer
 var card_list: GridContainer
+var header_label: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # 自身は盤面のクリックを邪魔しない
@@ -62,6 +63,7 @@ func _build_ui() -> void:
 	card_panel.add_child(vbox)
 
 	var header = Label.new()
+	header_label = header
 	header.text = "獲得するカードを選択（1ターンに1枚）"
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(header)
@@ -129,6 +131,16 @@ func _on_available_cards_changed(_player: String, card_ids: Array[String]) -> vo
 			card_panel.hide()
 		else:
 			_rebuild_card_list(card_ids)
+
+## 獲得ボタン: 今ターンに獲得できるカードを一覧で表示する
+func _on_acquire_button_pressed() -> void:
+	var ids: Array[String] = card_manager.available_cards
+	if ids.is_empty():
+		header_label.text = "今は獲得できるカードがありません（CP・陣形・段の開放を確認）"
+	else:
+		header_label.text = "獲得するカードを選択（1ターンに1枚）"
+	_rebuild_card_list(ids)
+	card_panel.show()
 
 func _on_card_chosen(card_id: String) -> void:
 	card_manager.acquire_card(game_main_script.get_current_turn_player(), card_id)
