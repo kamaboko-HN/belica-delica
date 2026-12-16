@@ -6,5 +6,6 @@
 script = ExtResource("1_card")
 card_id = "Line_Steadiness"
 title = "戦列の整頓"
-description = ""
-formation = Array[int]([])
+description = "左右どちらかに歩兵がいる歩兵は、押し出されない。"
+formation = Array[int]([0, 0, 0, 3, 3, 0, 0, 0, 0])
+effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Infantry", "flag": "no_push_with_infantry_neighbor", "value": true}])

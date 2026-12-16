@@ -6,7 +6,7 @@
 script = ExtResource("1_card")
 card_id = "Long_Range_Battery"
 title = "大露営の長射程砲隊"
-description = "自軍の砲兵の射撃範囲が、通常3マスから「4マス先」まで伸長する。"
+description = "自軍の砲兵の射撃範囲が、通常2マスから「3マス先」まで伸長する。"
 target_unit = "Artillery"
 formation = Array[int]([3, 0, 3, 0, 0, 0, 0, 5, 0])
-effects = Array[Dictionary]([{"type": "add_firing_coordinates", "target_unit": "Artillery", "vectors": [{"x": 0, "z": 4}]}])
+effects = Array[Dictionary]([{"type": "add_firing_coordinates", "target_unit": "Artillery", "vectors": [{"x": 0, "z": 3}]}])

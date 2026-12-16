@@ -12,16 +12,26 @@ var cards: Dictionary = {}          # キー: カードID, 値: CardData
 var acquired_cards: Dictionary = {} # キー: カードID, 値: {"player": 獲得プレイヤー, "turn": 獲得したターン数}
 var available_cards: Array[String] = [] # 現在のターンプレイヤーが獲得可能なカードID
 var has_acquired_this_turn: bool = false # 1ターンに獲得できるカードは1枚まで
+var activated_this_turn: Dictionary = {} # 今ターンに発動済みの発動型カードID
 const ACQUIRE_CP_COST := 1 # カード1枚を獲得するのに消費するCP
+const ACTIVATE_CP_COST := 1 # 発動型カードを発動するのに消費するCP
 const CARD_RESOURCE_DIR = "res://Data/Cards/"
+const TREE_DATA_PATH = "res://Data/card_trees.json"
+var tree_card_ids: Dictionary = {} # キー: ツリーID, 値: そのツリーのカードID（小文字）の配列
+var tree_tiers: Dictionary = {} # キー: ツリーID, 値: 段ごとのカードID（小文字）の配列（段Ⅰ, Ⅱ, Ⅲ, ラスト の順）
+var card_id_by_key: Dictionary = {} # キー: 小文字のカードID, 値: カードID
 
 ## 獲得可能なカードの一覧が更新されたことを通知
 signal available_cards_changed(player: String, card_ids: Array[String])
 ## カードを獲得したことを通知
 signal card_acquired(player: String, card_id: String)
+## 発動型カードを発動したことを通知
+signal card_activated(player: String, card_id: String)
 
 func _ready() -> void:
+	add_to_group("card_manager")
 	load_cards()
+	load_trees()
 
 	# 盤面が変わるたび・ターンが変わるたびに陣形をチェック
 	game_main_script.turn_changed.connect(_on_turn_changed)
@@ -47,6 +57,56 @@ func load_cards() -> void:
 			push_error("カードデータを読み込めません: " + file_name)
 			continue
 		cards[card.card_id] = card
+		card_id_by_key[card.card_id.to_lower()] = card.card_id
+
+## カードツリーの定義（Data/card_trees.json）を読み、ツリーIDごとのカードIDの一覧を作る
+func load_trees() -> void:
+	tree_card_ids.clear()
+	var file = FileAccess.open(TREE_DATA_PATH, FileAccess.READ)
+	var json = JSON.new()
+	if json.parse(file.get_as_text()) != OK:
+		push_error("カードツリーのJSONを読み込めません: " + TREE_DATA_PATH)
+		return
+	for tree in json.data["trees"]:
+		var tiers: Array = []
+		var ids: Array[String] = []
+		for tier in tree["tiers"]:
+			var tier_ids: Array[String] = []
+			for card in tier["cards"]:
+				tier_ids.append(card["id"])
+				ids.append(card["id"])
+			tiers.append(tier_ids)
+		tree_tiers[tree["id"]] = tiers
+		tree_card_ids[tree["id"]] = ids
+
+## 指定プレイヤーが選んだツリーに、そのカードが含まれているか
+## JSON のIDは card_id を小文字にしたもの（例: Light_Infantry_Deployment -> light_infantry_deployment）
+func is_card_in_player_tree(player: String, card_id: String) -> bool:
+	var tree_id: String = game_main_script.selected_trees.get(player, "")
+	return tree_id != "" and card_id.to_lower() in tree_card_ids.get(tree_id, [])
+
+## 段の開放: 段Ⅰは常に開いている。次の段は、前の段のカードを両方とも、そのプレイヤーが取得すると開く
+func is_card_unlocked(player: String, card_id: String) -> bool:
+	var tree_id: String = game_main_script.selected_trees.get(player, "")
+	if tree_id == "":
+		return false
+	var key := card_id.to_lower()
+	var tiers: Array = tree_tiers.get(tree_id, [])
+	for t in range(tiers.size()):
+		if not key in tiers[t]:
+			continue
+		if t == 0:
+			return true
+		for prev_key in tiers[t - 1]:
+			if not _is_acquired_by(player, prev_key):
+				return false
+		return true
+	return false
+
+## 指定プレイヤーが、キー（小文字のカードID）のカードを取得済みか
+func _is_acquired_by(player: String, key: String) -> bool:
+	var card_id: String = card_id_by_key.get(key, "")
+	return acquired_cards.has(card_id) and acquired_cards[card_id]["player"] == player
 
 ## カード表示用の CardData を取得（存在しなければ null）
 func get_card_view_data(card_id: String) -> CardData:
@@ -130,6 +190,9 @@ func refresh_available_cards() -> void:
 			# 各カードはゲーム中に双方合わせて1枚のみ
 			if acquired_cards.has(card_id):
 				continue
+			# 選んだツリーの、開いている段のカードだけが獲得できる
+			if not is_card_unlocked(player, card_id):
+				continue
 			if has_formation(player, cards[card_id].get_formation_tokens()):
 				available_cards.append(card_id)
 
@@ -164,6 +227,14 @@ func get_owned_cards(player: String) -> Array[String]:
 			owned.append(card_id)
 	return owned
 
+## プレイヤーが所持している発動型カードのID一覧（手札に並べる用）
+func get_owned_activation_cards(player: String) -> Array[String]:
+	var owned: Array[String] = []
+	for card_id in acquired_cards.keys():
+		if acquired_cards[card_id]["player"] == player and cards[card_id].usage == CardData.Usage.ACTIVATION:
+			owned.append(card_id)
+	return owned
+
 ## 使い切りカードが使用可能か（獲得した次のターンから使用可能）
 func can_use_one_time_card(player: String, card_id: String) -> bool:
 	if not acquired_cards.has(card_id) or acquired_cards[card_id]["player"] != player:
@@ -172,8 +243,57 @@ func can_use_one_time_card(player: String, card_id: String) -> bool:
 		return false
 	return game_main_script.turn_count > acquired_cards[card_id]["turn"]
 
+## 発動型カードを、CPを消費して発動する（1ターンに1回まで）
+func can_activate_card(player: String, card_id: String) -> bool:
+	if player != game_main_script.get_current_turn_player() or game_main_script.is_game_over:
+		return false
+	if not acquired_cards.has(card_id) or acquired_cards[card_id]["player"] != player:
+		return false
+	if cards[card_id].usage != CardData.Usage.ACTIVATION or activated_this_turn.has(card_id):
+		return false
+	return game_main_script.unit_controll_point.get(player, 0) >= ACTIVATE_CP_COST
+
+func activate_card(player: String, card_id: String) -> void:
+	if not can_activate_card(player, card_id):
+		return
+
+	activated_this_turn[card_id] = true
+	game_main_script.consume_unit_controll_point(player, ACTIVATE_CP_COST)
+
+	for effect in cards[card_id].effects:
+		match effect.get("type", ""):
+			"advance_all_units":
+				_advance_all_units(player, effect.get("target_unit", ""))
+			"grant_free_fire":
+				unit_controller.grant_free_fire(player, effect.get("count", 0))
+			_:
+				push_warning("未実装の発動効果です: " + str(effect.get("type", "")))
+
+	unit_controller.refresh_selected_unit()
+	card_activated.emit(player, card_id)
+	refresh_available_cards()
+
+## 指定した兵科の味方を全員、同時に1マス前進させる
+## 前進先が空いていない駒（他の駒と衝突する駒を含む）は動かない。判定は前進前の盤面で行う
+func _advance_all_units(player: String, unit_type: String) -> void:
+	var moves: Array = [] # [駒, 前進先]
+	var destination_count: Dictionary = {} # 前進先 -> 向かう駒の数
+	for unit in board_manager.grid_data.values():
+		if not is_instance_valid(unit) or unit.team != player or unit.type != unit_type:
+			continue
+		var to_pos: Vector2i = unit.grid_pos + board_manager.get_unit_forward_vector(unit)
+		if not board_manager.is_in_board(to_pos) or not board_manager.is_empty(to_pos):
+			continue
+		moves.append([unit, to_pos])
+		destination_count[to_pos] = destination_count.get(to_pos, 0) + 1
+
+	for move in moves:
+		if destination_count[move[1]] == 1:
+			board_manager.move_unit(move[0], move[1])
+
 func _on_turn_changed(_player: String) -> void:
 	has_acquired_this_turn = false
+	activated_this_turn = {}
 	refresh_available_cards()
 
 func _on_board_changed(_unit: Node) -> void:

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_card")
-card_id = "Long_Range_Charge"
+card_id = "Long_Charge"
 title = "長距離直進強襲"
 description = "自軍の騎兵は「直進3マス先」へ移動できる。"
 target_unit = "Cavalry"

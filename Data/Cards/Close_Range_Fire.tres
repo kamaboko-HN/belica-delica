@@ -6,5 +6,6 @@
 script = ExtResource("1_card")
 card_id = "Close_Range_Fire"
 title = "近接射撃"
-description = ""
-formation = Array[int]([])
+description = "自軍の砲兵は、正面からの歩兵に撃破されない。"
+formation = Array[int]([0, 3, 0, 0, 5, 0, 0, 0, 0])
+effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Artillery", "flag": "immune_frontal_infantry", "value": true}])

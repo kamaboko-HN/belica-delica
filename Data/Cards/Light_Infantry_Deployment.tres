@@ -10,4 +10,14 @@ title = "軽歩兵隊の展開"
 description = "自軍の歩兵は、直進1マスに加え「斜め前（左右1マス先）」へも移動できる。"
 image = ExtResource("1_84rji")
 formation = Array[int]([3, 0, 0, 0, 2, 0, 0, 0, 3])
-effects = Array[Dictionary]([{"type": "add_move_vectors", "target_unit": "Infantry", "vectors": [{"x": -1, "z": 1}, {"x": 1, "z": 1}]}])
+effects = Array[Dictionary]([{
+"target_unit": "Infantry",
+"type": "add_move_vectors",
+"vectors": [{
+"x": -1,
+"z": 1
+}, {
+"x": 1,
+"z": 1
+}]
+}])

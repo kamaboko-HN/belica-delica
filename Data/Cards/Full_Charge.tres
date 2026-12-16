@@ -6,5 +6,6 @@
 script = ExtResource("1_card")
 card_id = "Full_Charge"
 title = "全力突撃"
-description = ""
-formation = Array[int]([])
+description = "無限に直進できる。"
+formation = Array[int]([0, 0, 0, 4, 4, 4, 0, 0, 0])
+effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Cavalry", "flag": "unlimited_straight", "value": true}])

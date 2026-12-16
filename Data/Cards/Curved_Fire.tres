@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_card")
-card_id = "Indirect_Fire"
+card_id = "Curved_Fire"
 title = "曲射砲撃（味方透過）"
 description = "射撃時に味方のコマを撃破しない。敵コマの手前に味方コマがある場合、その味方を透過して敵コマのみを狙撃できる。"
 target_unit = "Artillery"

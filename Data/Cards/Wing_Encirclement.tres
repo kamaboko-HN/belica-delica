@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_card")
-card_id = "Cavalry_Wing_Envelopment"
+card_id = "Wing_Encirclement"
 title = "翼包囲の騎兵機動"
 description = "自軍の騎兵は、直進1〜2マスに加え「斜め前（1マス先）」または「2マス先の斜め前」へも移動できる。"
 target_unit = "Cavalry"

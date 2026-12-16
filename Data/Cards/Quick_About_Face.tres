@@ -6,5 +6,6 @@
 script = ExtResource("1_card")
 card_id = "Quick_About_Face"
 title = "急速転進"
-description = ""
-formation = Array[int]([])
+description = "歩兵は後ろ方向1マスへ移動できる。"
+formation = Array[int]([0, 3, 0, 0, 3, 0, 0, 0, 0])
+effects = Array[Dictionary]([{"type": "add_move_vectors", "target_unit": "Infantry", "vectors": [{"x": 0, "z": -1}]}])

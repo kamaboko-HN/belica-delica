@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://bpkv0ap3oyu6r"]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Canister_Shot"
+title = "近距離ぶどう弾の一斉掃射"
+description = "直線射撃に加えて、前方斜め1マス（左右）も攻撃できる。直線と斜めは同時に撃てず、どちらか一方を選ぶ。"
+target_unit = "Artillery"
+formation = Array[int]([0, 5, 0, 3, 0, 3, 0, 0, 0])
+effects = Array[Dictionary]([{"type": "add_firing_coordinates", "target_unit": "Artillery", "vectors": [{"x": -1, "z": 1}, {"x": 1, "z": 1}]}])

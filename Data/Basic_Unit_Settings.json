@@ -28,7 +28,7 @@
 	  },
 	  "destroyable_side": ["front", "right", "left", "behind"],
 	  "firing_coordinates": {
-		"Basic": [{"x": 0, "z": 1}, {"x": 0, "z": 2}, {"x": 0, "z": 3}]
+		"Basic": [{"x": 0, "z": 1}, {"x": 0, "z": 2}]
 	  },
 	  "rotation_step": 90,
 	  "can_rotate": true,

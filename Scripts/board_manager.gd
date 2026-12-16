@@ -47,6 +47,8 @@ func _ready() -> void:
 	# 射撃の実行は UnitController から通知される
 	if is_instance_valid(units_parent) and units_parent.has_signal("fire_unit"):
 		units_parent.fire_unit.connect(_on_units_fire_unit)
+		# 追撃の機会を盤面の通知として UnitController に渡す（UnitController の _ready では盤面を参照できないため、こちらで接続）
+		pursuit_offered.connect(units_parent._on_pursuit_offered)
 
 	# ゲーム開始時にJSONから初期配置を実行
 	if initial_board_json != "":
@@ -164,6 +166,8 @@ func get_unit_at(grid_pos: Vector2i) -> Node:
 
 ## ユニットが盤面上で移動したことを通知（押し出しによる移動も含む）
 signal unit_moved(unit: Node)
+## 追撃の機会を通知（撃破した騎兵と、前進できる空きマス）
+signal pursuit_offered(unit: Node, cell: Vector2i)
 
 ## ユニットを移動させる処理 ===============================================================================
 func move_unit(unit: Node3D, target_grid_pos: Vector2i) -> void:
@@ -363,6 +367,9 @@ func evaluate_move_positions(selected_unit: Node, valid_move_positions: Array[Ve
 		# 0. 手前のマスに他のユニットが居る場合は、そこから先へは移動できない（判定対象から除外）
 		if is_path_blocked(selected_unit.grid_pos, target_pos):
 			continue
+		# 盤外へは移動できない（無限直進などで盤面の端を超える移動先を除外）
+		if not is_in_board(target_pos):
+			continue
 
 		# 1. そのマスが空（ユニットがいない）場合
 		if is_empty(target_pos):
@@ -390,14 +397,33 @@ func evaluate_enemy_contact(selected_unit: Node, target_unit: Node, attack_with_
 
 	# 攻撃を受ける面が、敵ユニット設定の撃破可能な面 (destroyable_side) に含まれていれば撃破
 	var hit_side = get_hit_side(target_unit, selected_unit.grid_pos)
-	var destroyable_sides: Array = units_parent.get_unit_data(target_unit).get("destroyable_side", [])
+	var destroyable_sides: Array = units_parent.get_unit_data(target_unit).get("destroyable_side", []).duplicate()
+	# 近接射撃: 自軍の砲兵は、正面からの歩兵に撃破されない
+	if selected_unit.type == "Infantry" and target_unit.type == "Artillery" and units_parent.get_unit_data(target_unit).get("immune_frontal_infantry", false):
+		destroyable_sides.erase("front")
+	# 鉄騎兵の正面突破: 自軍の騎兵は、敵の騎兵を正面からでも撃破できる
+	if selected_unit.type == "Cavalry" and target_unit.type == "Cavalry" and units_parent.get_unit_data(selected_unit).get("destroy_front_cavalry", false):
+		destroyable_sides.append("front")
 	if hit_side in destroyable_sides:
 		return GridStatus.ExistEnemyDestroyable
 
 	# 正面から攻撃した場合は押し出し。背面に別のユニットが存在すれば押し出し不可 (縦隊防御)[cite: 5]
-	if hit_side != "front" or has_unit_behind(target_unit):
+	# 左右に歩兵がいる歩兵は押し出し不可 (戦列の整頓)
+	if hit_side != "front" or has_unit_behind(target_unit) or _is_guarded_by_side_infantry(target_unit):
 		return GridStatus.ExistEnemyNotPushable
 	return GridStatus.ExistEnemyPushable
+
+## 戦列の整頓: 左右どちらかに同じ陣営の歩兵がいる歩兵は押し出されない
+func _is_guarded_by_side_infantry(unit: Node) -> bool:
+	if unit.type != "Infantry" or not units_parent.get_unit_data(unit).get("no_push_with_infantry_neighbor", false):
+		return false
+	var forward = get_unit_forward_vector(unit)
+	var right = Vector2i(-forward.y, forward.x)
+	for side in [right, -right]:
+		var neighbor = get_unit_at(unit.grid_pos + side)
+		if is_instance_valid(neighbor) and neighbor.team == unit.team and neighbor.type == "Infantry":
+			return true
+	return false
 
 ## 攻撃元のマスから見て、ユニットのどの面に攻撃が当たるかを返す関数 ("front", "behind", "right", "left")
 ## 斜めからの攻撃は前後を優先する
@@ -475,14 +501,23 @@ func trace_fire_lines(shooter: Node, fire_positions: Array[Vector2i]) -> Array[D
 			if unit.team == shooter.team and through_allies:
 				result.path.append(cell.pos)
 				continue
-			# 機動回避: 一定以上離れた場所からの射撃を受け付けない
-			if unit.team != shooter.team and is_fire_immune(unit, cell.distance):
+			# 機動回避: 一定以上離れた場所からの射撃を受け付けない / 二重隊列: 後ろに歩兵が居る歩兵は正面からの砲撃を受け付けない
+			if unit.team != shooter.team and (is_fire_immune(unit, cell.distance) or _is_frontal_fire_blocked(unit, shooter)):
 				result.blocked = cell.pos
 				break
 			result.hit = cell.pos
 			break
 		results.append(result)
 	return results
+
+## 二重隊列: 後ろに同じ陣営の歩兵が居る歩兵は、正面からの砲撃を受け付けない
+func _is_frontal_fire_blocked(unit: Node, shooter: Node) -> bool:
+	if unit.type != "Infantry" or not units_parent.get_unit_data(unit).get("frontal_artillery_immune_with_rear", false):
+		return false
+	if get_hit_side(unit, shooter.grid_pos) != "front":
+		return false
+	var rear = get_unit_at(unit.grid_pos - get_unit_forward_vector(unit))
+	return is_instance_valid(rear) and rear.team == unit.team and rear.type == "Infantry"
 
 ## 指定した距離からの射撃を受け付けないユニットか（fire_immune_min_distance 以上離れていれば無効）
 func is_fire_immune(unit: Node, distance: int) -> bool:
@@ -536,16 +571,35 @@ func _on_units_unit_selected(selected_unit: Node, valid_move_positions: Array[Ve
 ###############################
 
 func _on_units_move_unit(selected_unit: Node3D, target_pos: Vector2i) -> void:
+	var from_pos: Vector2i = selected_unit.grid_pos
+	var forward: Vector2i = get_unit_forward_vector(selected_unit)
+	var mover_data: Dictionary = units_parent.get_unit_data(selected_unit)
+	var target_was_empty: bool = is_empty(target_pos)
+	var destroyed: bool = false
+
 	# 移動先に敵ユニットが居る場合は、先に撃破または押し出してマスを空ける
 	# (move_unit シグナルは移動攻撃可能な場合のみ届くため attack_with_move は true)
-	if not is_empty(target_pos):
+	if not target_was_empty:
 		var target_unit = get_unit_at(target_pos)
 		match evaluate_enemy_contact(selected_unit, target_unit, true):
 			GridStatus.ExistEnemyDestroyable:
 				destroy_unit(target_unit)
+				destroyed = true
 			GridStatus.ExistEnemyPushable:
 				push_unit(target_unit)
 	move_unit(selected_unit, target_pos)
+
+	# 縦隊進軍: 前進する歩兵の後ろに同じ向きの歩兵がいれば、その歩兵も同時に1マス前進する
+	if mover_data.get("column_march", false) and selected_unit.type == "Infantry" and target_was_empty and target_pos == from_pos + forward:
+		var rear = get_unit_at(from_pos - forward)
+		if is_instance_valid(rear) and rear.team == selected_unit.team and rear.type == "Infantry" and get_unit_forward_vector(rear) == forward:
+			move_unit(rear, from_pos)
+
+	# 追撃: 騎兵が撃破した直後、そのコマは1マス前進できる（任意。前進するかは選択側で決める）
+	if destroyed and mover_data.get("pursuit", false):
+		var ahead: Vector2i = target_pos + forward
+		if is_in_board(ahead) and is_empty(ahead):
+			pursuit_offered.emit(selected_unit, ahead)
 
 ###############################
 ## 射撃						 ##

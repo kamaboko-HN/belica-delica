@@ -16,6 +16,12 @@ var selected_unit_move_status_dict: Dictionary
 var selected_unit_shoot_status_dict: Dictionary
 var selected_unit_merged_status_dict: Dictionary
 
+const MAX_STRAIGHT_RANGE := 20 # 無限直進の判定に使う最大距離（盤面の端で打ち切られる）
+var free_rotations_left: Dictionary = {} # 移動したユニット -> 0CPで回転できる残り回数（-1 は無制限）
+var free_fire_remaining: Dictionary = {"player1": 0, "player2": 0} # 0CPで射撃できる残り回数（連続射撃）
+var pursuit_unit: Node3D = null # 追撃の機会がある騎兵（撃破直後の1回だけ）
+var pursuit_cell: Vector2i = Vector2i.ZERO # 追撃で前進できる空きマス
+
 enum DictType {
 	MoveVector,
 	FiringCoordinates
@@ -156,6 +162,11 @@ func get_selected_unit_valid_move_positions(target_unit: Node3D = null) -> Array
 
 	# 2. ユニットの兵種から相対移動ベクトルの配列を取得
 	var move_vectors: Array[Vector2i] = vectors_dict_to_array(player_data, unit.type, DictType.MoveVector)
+	# 無限直進（全力突撃）: 前方へ盤面の端まで移動できる（途中の駒による遮りは評価側で判定）
+	if player_data[unit.type].get("unlimited_straight", false):
+		for k in range(1, MAX_STRAIGHT_RANGE + 1):
+			if not move_vectors.has(Vector2i(0, k)):
+				move_vectors.append(Vector2i(0, k))
 	if move_vectors.is_empty():
 		return []
 
@@ -251,6 +262,11 @@ func refresh_selected_unit() -> void:
 
 ## ユニットがクリックされたら選択中のユニットを設定
 func _on_unit_clicked(clicked_unit: Node3D) -> void:
+	if not game_main_script.match_started:
+		return
+	# 追撃の機会は、別のユニットを選んだ時点で取り消す
+	if is_pursuit_pending():
+		_clear_pursuit()
 	if game_main_script.is_game_over:
 		return
 	# 同じクリックで撃破された（削除待ちの）ユニットは選択しない
@@ -301,6 +317,19 @@ signal move_unit(selected_unit: Node3D, target_pos: Vector2i)
 signal fire_unit(selected_unit: Node3D, target_pos: Vector2i)
 
 func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
+	if not game_main_script.match_started:
+		return
+	# 追撃の機会があるときは、前進先をクリックしたら0CPで前進する。それ以外のクリックは追撃を取り消す
+	if is_pursuit_pending():
+		var pursuer: Node3D = pursuit_unit
+		var advance: bool = grid_pos == pursuit_cell and not game_main_script.is_game_over
+		_clear_pursuit()
+		send_clear_highlights()
+		deselect_unit()
+		if advance:
+			game_main_script.board_manager.move_unit(pursuer, grid_pos)
+		return
+
 	# ユニットが選択されていない、またはゲーム終了後は何もしない
 	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
 		return
@@ -314,12 +343,15 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 		print("選択中のユニットが射撃します -> ", grid_pos)
 		var shooter_team: String = selected_unit.team
 		var shooter: Node3D = selected_unit
+		# 連続射撃で残っている0CP射撃なら、行動（CP）を消費しない
+		var free_fire: bool = try_use_free_fire(shooter)
 		send_clear_highlights()
 		deselect_unit()
 		fire_unit.emit(shooter, grid_pos)
 
 		# 射撃は移動とは別の1行動を消費
-		game_main_script.consume_unit_controll_point(shooter_team)
+		if not free_fire:
+			game_main_script.consume_unit_controll_point(shooter_team)
 		return
 
 	# 移動可能範囲のリストを取得（または selected_unit_move_status_dict を参照）
@@ -337,15 +369,24 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 	if grid_pos in valid_moves and can_enter:
 		print("選択中のユニットを移動します -> ", grid_pos)
 		var team: String = selected_unit.team
+		var mover: Node3D = selected_unit
 		# BoardManager などを通じて移動処理を実行
-		move_unit.emit(selected_unit, grid_pos)
+		move_unit.emit(mover, grid_pos)
 
-		# ハイライト解除＆選択クリア
-		send_clear_highlights()
-		deselect_unit()
+		# 移動後に回転できる効果（機動機術・急速回転）があれば、その回数を記録
+		var free_rotations: int = get_unit_data(mover).get("free_rotations_after_move", 0)
+		if free_rotations != 0:
+			free_rotations_left[mover] = free_rotations
 
 		# 移動は1行動を消費（1手番につき移動または回転）
 		game_main_script.consume_unit_controll_point(team)
+
+		# ハイライト解除。追撃できる場合は同じユニットを選択したまま、前進先だけを表示する
+		send_clear_highlights()
+		if is_pursuit_pending():
+			game_main_script.board_manager.display_move_highlights_by_status({pursuit_cell: BoardManager.GridStatus.Movable})
+		else:
+			deselect_unit()
 
 ######################################
 ## ユニットの回転						##
@@ -353,6 +394,7 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 
 ## 選択中のユニットを回転させる (direction: 1 = 左回転, -1 = 右回転)
 func rotate_selected_unit(direction: int) -> void:
+	_clear_pursuit()
 	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
 		return
 	if not game_main_script.has_unit_controll_point(selected_unit.team):
@@ -368,8 +410,13 @@ func rotate_selected_unit(direction: int) -> void:
 	var step: float = unit_data.get("rotation_step", 90)
 	selected_unit.rotation_degrees.y = posmod(int(round(selected_unit.rotation_degrees.y + step * direction)), 360)
 
-	# 3. 1回転ごとに行動を消費
-	game_main_script.consume_unit_controll_point(selected_unit.team)
+	# 3. 回転の行動を消費（移動後の無消費回転、または回転にCPを使わない砲兵（機動砲兵）は消費しない）
+	var free_left: int = free_rotations_left.get(selected_unit, 0)
+	var is_free: bool = free_left != 0
+	if is_free and free_left > 0:
+		free_rotations_left[selected_unit] = free_left - 1
+	if not is_free and unit_data.get("rotation_costs_cp", true):
+		game_main_script.consume_unit_controll_point(selected_unit.team)
 
 	# 4. 向きが変わったのでハイライトを更新（行動が残っていなければ選択解除）
 	send_clear_highlights()
@@ -387,3 +434,36 @@ func _on_main_game_turn_changed(player: String) -> void:
 		send_clear_highlights()
 		selected_unit_move_status_dict = {}
 	deselect_unit()
+	# 移動後の無消費回転・0CP射撃は、ターンをまたいで持ち越さない
+	free_rotations_left.clear()
+	free_fire_remaining = {"player1": 0, "player2": 0}
+	_clear_pursuit()
+
+## 追撃: 騎兵が撃破した直後の前進の機会を受け取り、前進先を表示する
+func _on_pursuit_offered(unit: Node, cell: Vector2i) -> void:
+	pursuit_unit = unit
+	pursuit_cell = cell
+
+func is_pursuit_pending() -> bool:
+	return is_instance_valid(pursuit_unit)
+
+## 追撃の機会を消す（前進先のハイライトも消す）
+func _clear_pursuit() -> void:
+	if is_pursuit_pending():
+		game_main_script.board_manager.clear_move_highlights({pursuit_cell: true})
+	pursuit_unit = null
+
+## 連続射撃の効果: 指定プレイヤーの砲兵が、今ターン 0CP で射撃できる回数を追加
+func grant_free_fire(player: String, count: int) -> void:
+	if player in free_fire_remaining.keys():
+		free_fire_remaining[player] += count
+
+## 射撃するユニットが、0CP射撃の残りを使うか判定し、使う場合は残り回数を1減らす
+func try_use_free_fire(shooter: Node3D) -> bool:
+	if shooter.type != "Artillery":
+		return false
+	var remaining: int = free_fire_remaining.get(shooter.team, 0)
+	if remaining <= 0:
+		return false
+	free_fire_remaining[shooter.team] = remaining - 1
+	return true

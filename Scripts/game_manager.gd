@@ -7,6 +7,8 @@ var initial_unit_count: Dictionary = {"player1": 0, "player2": 0} # 開始時の
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
 var is_game_over: bool = false
+var match_started: bool = false # ツリー選択が終わり、対局が始まっているか
+var selected_trees: Dictionary = {"player1": "", "player2": ""} # 各プレイヤーが使うカードツリーのID
 var turn_count: int = 1 # ゲーム開始からの通算ターン数（ターンチェンジごとに +1）
 
 # カメラもプレイヤー名をキーにして辞書で管理するとスッキリします
@@ -23,6 +25,7 @@ var is_waiting_turn_end: bool = false
 signal turn_end_waiting_changed(waiting: bool)
 
 func _ready() -> void:
+	add_to_group("game_main")
 	_rest_unit_controll_point("player1")
 
 	# 陣営を問わず駒が盤面から排除されたら残存兵数をチェック
@@ -34,13 +37,16 @@ func _process(delta: float) -> void:
 	if is_game_over:
 		return
 
-	# ターンプレイヤーのCPをチェック、1未満ならターンチェンジ
+	# ターンプレイヤーのCPが0になったら、ターン終了ボタンが押されるまで待つ
 	if not has_unit_controll_point(get_current_turn_player()):
-		# 獲得できるカードが残っている間は、ターン終了ボタンが押されるまで待つ
-		if card_manager.has_acquirable_card():
-			_set_waiting_turn_end(true)
-			return
-		change_turn_player()
+		_set_waiting_turn_end(true)
+
+## ツリー選択メニューから呼ぶ。選ばれたツリーで対局を始める（一時停止を解除）
+func start_match(trees: Dictionary) -> void:
+	selected_trees = trees.duplicate()
+	match_started = true
+	card_manager.refresh_available_cards()
+	get_tree().paused = false
 
 ## プレイヤーに行動できるCPが残っているか
 func has_unit_controll_point(player: String) -> bool:
