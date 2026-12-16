@@ -9,6 +9,8 @@ var item_id: int = 0      # MeshLibraryに登録したブロックのID
 
 ## マスがクリックされた時に発火するシグナル（クリックされた Vector2i 座標を送る）
 signal cell_clicked(grid_pos: Vector2i)
+## 盤面の外（何もない場所）がクリックされた時に発火するシグナル
+signal background_clicked
 
 ######################################
 ## クリック検知						##
@@ -25,6 +27,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if clicked_pos != Vector2i(-1, -1):
 			print("クリックされたマス座標: ", clicked_pos)
 			cell_clicked.emit(clicked_pos)
+		else:
+			background_clicked.emit()
 
 ## マウス位置からクリックされた GridMap マス座標 (Vector2i) を取得する関数
 func get_clicked_grid_position(mouse_position: Vector2) -> Vector2i:

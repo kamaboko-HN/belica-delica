@@ -2,7 +2,8 @@ extends Node3D
 
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
-@export var max_unit_controll_point: int = 2
+const INITIAL_CONTROL_POINT := 1 # 開始時の CP（発動型カードの発動に使う。行動には使わない）
+const KILL_CP_REWARD := 1 # 敵を撃破するたびに得る CP
 var initial_unit_count: Dictionary = {"player1": 0, "player2": 0} # 開始時の各プレイヤーのコマ数（勝利判定の基準）
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数
@@ -27,6 +28,7 @@ signal turn_end_waiting_changed(waiting: bool)
 func _ready() -> void:
 	add_to_group("game_main")
 	_rest_unit_controll_point("player1")
+	_rest_unit_controll_point("player2")
 
 	# 陣営を問わず駒が盤面から排除されたら残存兵数をチェック
 	board_manager.unit_removed.connect(_on_board_manager_unit_removed)
@@ -37,14 +39,12 @@ func _process(delta: float) -> void:
 	if is_game_over:
 		return
 
-	# ターンプレイヤーのCPが0になったら、ターン終了ボタンが押されるまで待つ
-	if not has_unit_controll_point(get_current_turn_player()):
-		_set_waiting_turn_end(true)
 
 ## ツリー選択メニューから呼ぶ。選ばれたツリーで対局を始める（一時停止を解除）
 func start_match(trees: Dictionary) -> void:
 	selected_trees = trees.duplicate()
 	match_started = true
+	_set_waiting_turn_end(true) # ターン終了はボタンでのみ行う（CP による自動終了は無い）
 	card_manager.refresh_available_cards()
 	get_tree().paused = false
 
@@ -53,9 +53,30 @@ func has_unit_controll_point(player: String) -> bool:
 	return unit_controll_point.get(player, 0) >= 1
 
 ## ターン終了ボタンから呼ぶ（ターン終了待ちの間のみ有効）
+## 今の round（両プレイヤーの1ターンずつ）でターン終了したプレイヤー
+var players_ended_turn: Array[String] = []
+## 行動キューの解決中に行動している陣営（撃破の加点先の判定に使う）
+var acting_player: String = ""
+
 func end_turn() -> void:
-	if is_waiting_turn_end:
-		change_turn_player()
+	if not is_waiting_turn_end:
+		return
+	players_ended_turn.append(get_current_turn_player())
+	# 両プレイヤーがターン終了したら、登録された行動を順に解決する（解決が終わるまで待つ）
+	if players_ended_turn.size() >= 2:
+		players_ended_turn.clear()
+		_set_waiting_turn_end(false)
+		is_resolving = true
+		resolving_actions.emit()
+		while is_resolving:
+			await get_tree().process_frame
+	change_turn_player()
+
+## 行動キューを解決中か（解決中は入力を受け付けず、ターンも切り替えない）
+var is_resolving: bool = false
+
+## 両プレイヤーがターン終了し、行動を解決する直前
+signal resolving_actions
 
 func _set_waiting_turn_end(waiting: bool) -> void:
 	if is_waiting_turn_end == waiting:
@@ -101,7 +122,7 @@ func change_turn_player() -> void:
 		
 	turn_count += 1
 	_change_player_camera_to_turn_player()
-	_rest_unit_controll_point(get_current_turn_player()) # 新しいターンプレイヤーのCPをリセット
+	_set_waiting_turn_end(true) # ターン終了はボタンでのみ行う（CP による自動終了は無い）
 	update_remaining_unit_count()
 	turn_changed.emit(get_current_turn_player())
 
@@ -118,7 +139,7 @@ signal control_point_changed(player: String, point: int)
 ## プレイヤーのユニットコントロールポイントをリセット
 func _rest_unit_controll_point(player: String) -> void:
 	if player in unit_controll_point.keys():
-		unit_controll_point[player] = max_unit_controll_point
+		unit_controll_point[player] = INITIAL_CONTROL_POINT
 		control_point_changed.emit(player, unit_controll_point[player])
 	else:
 		return
@@ -138,7 +159,13 @@ func update_remaining_unit_count() -> void:
 		remaining_unit_count[player] = board_manager.count_units(player)
 	remaining_unit_count_changed.emit(remaining_unit_count)
 
-func _on_board_manager_unit_removed(_unit: Node) -> void:
+func _on_board_manager_unit_removed(unit: Node) -> void:
+	# 敵ユニットの撃破（盤外への押し出しを含む）で、撃破した陣営が CP を得る
+	# 解決中は行動した陣営（acting_player）が撃破者。解決中でなければターンプレイヤー
+	var attacker: String = acting_player if acting_player != "" else get_current_turn_player()
+	if unit.get("team") != attacker and unit_controll_point.has(attacker):
+		unit_controll_point[attacker] += KILL_CP_REWARD
+		control_point_changed.emit(attacker, unit_controll_point[attacker])
 	update_remaining_unit_count()
 	check_victory()
 
