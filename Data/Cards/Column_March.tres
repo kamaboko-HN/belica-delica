@@ -7,5 +7,5 @@ script = ExtResource("1_card")
 card_id = "Column_March"
 title = "縦隊進軍"
 description = "後ろに同じ向きの歩兵がいれば、2コマ同時に前進できる。"
-formation = Array[int]([0, 3, 0, 0, 3, 0, 0, 0, 0])
+formation = Array[int]([0, 3, 0, 0, 3, 0, 0, 3, 0])
 effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Infantry", "flag": "column_march", "value": true}])

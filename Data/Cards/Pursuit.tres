@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://d2fx3eq6606kl"]
 
 [ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
 
@@ -7,5 +7,10 @@ script = ExtResource("1_card")
 card_id = "Pursuit"
 title = "追撃"
 description = "騎兵が撃破した直後、そのコマは1マス前進できる。"
-formation = Array[int]([0, 0, 0, 4, 4, 0, 0, 0, 0])
-effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Cavalry", "flag": "pursuit", "value": true}])
+formation = Array[int]([1, 4, 0, 4, 4, 0, 0, 0, 0])
+effects = Array[Dictionary]([{
+"flag": "pursuit",
+"target_unit": "Cavalry",
+"type": "set_unit_flag",
+"value": true
+}])

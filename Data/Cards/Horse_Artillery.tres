@@ -8,5 +8,5 @@ card_id = "Horse_Artillery"
 title = "騎馬砲兵"
 description = "自軍の砲兵は、左右1マスへ移動できる。"
 target_unit = "Artillery"
-formation = Array[int]([0, 2, 0, 0, 5, 0, 0, 0, 0])
+formation = Array[int]([1, 2, 1, 5, 5, 5, 0, 0, 0])
 effects = Array[Dictionary]([{"type": "add_move_vectors", "target_unit": "Artillery", "vectors": [{"x": -1, "z": 0}, {"x": 1, "z": 0}]}])

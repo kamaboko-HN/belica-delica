@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://7ens3hwstmi3"]
 
 [ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
 
@@ -8,5 +8,12 @@ card_id = "Long_Range_Battery"
 title = "大露営の長射程砲隊"
 description = "自軍の砲兵の射撃範囲が、通常2マスから「3マス先」まで伸長する。"
 target_unit = "Artillery"
-formation = Array[int]([3, 0, 3, 0, 0, 0, 0, 5, 0])
-effects = Array[Dictionary]([{"type": "add_firing_coordinates", "target_unit": "Artillery", "vectors": [{"x": 0, "z": 3}]}])
+formation = Array[int]([3, 1, 0, 1, 1, 0, 1, 5, 0])
+effects = Array[Dictionary]([{
+"target_unit": "Artillery",
+"type": "add_firing_coordinates",
+"vectors": [{
+"x": 0,
+"z": 3
+}]
+}])

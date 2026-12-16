@@ -7,5 +7,5 @@ script = ExtResource("1_card")
 card_id = "Agile_Infantry_Turn"
 title = "機動機術（歩兵）"
 description = "移動後、手番を消費せず90度回転できる。"
-formation = Array[int]([0, 3, 0, 0, 3, 0, 0, 0, 0])
+formation = Array[int]([3, 3, 0, 3, 3, 0, 0, 0, 0])
 effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Infantry", "flag": "free_rotations_after_move", "value": 1}])

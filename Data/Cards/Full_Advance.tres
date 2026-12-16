@@ -5,8 +5,11 @@
 [resource]
 script = ExtResource("1_card")
 card_id = "Full_Advance"
-usage = 2
 title = "全軍前進"
 description = "1CPの消費で発動でき、1ターンに1回使用可能。自軍の歩兵を全員、同時に1マス前進させる。衝突する駒は動かない。"
-formation = Array[int]([3, 3, 3, 2, 2, 2, 2, 2, 2])
-effects = Array[Dictionary]([{"type": "advance_all_units", "target_unit": "Infantry"}])
+usage = 2
+formation = Array[int]([3, 3, 3, 2, 2, 2, 0, 0, 0])
+effects = Array[Dictionary]([{
+"target_unit": "Infantry",
+"type": "advance_all_units"
+}])

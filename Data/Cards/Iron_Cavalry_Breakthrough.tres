@@ -7,5 +7,5 @@ script = ExtResource("1_card")
 card_id = "Iron_Cavalry_Breakthrough"
 title = "鉄騎兵の正面突破"
 description = "敵の騎兵を正面からでも撃破できる。"
-formation = Array[int]([0, 4, 0, 0, 4, 0, 0, 0, 0])
+formation = Array[int]([1, 4, 1, 4, 4, 4, 0, 0, 0])
 effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Cavalry", "flag": "destroy_front_cavalry", "value": true}])

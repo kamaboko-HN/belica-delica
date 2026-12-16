@@ -9,7 +9,7 @@ card_id = "Light_Infantry_Deployment"
 title = "軽歩兵隊の展開"
 description = "自軍の歩兵は、直進1マスに加え「斜め前（左右1マス先）」へも移動できる。"
 image = ExtResource("1_84rji")
-formation = Array[int]([3, 0, 0, 0, 2, 0, 0, 0, 3])
+formation = Array[int]([0, 0, 0, 3, 1, 3, 0, 0, 0])
 effects = Array[Dictionary]([{
 "target_unit": "Infantry",
 "type": "add_move_vectors",

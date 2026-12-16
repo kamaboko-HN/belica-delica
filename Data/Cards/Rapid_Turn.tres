@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CardData" format=3]
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://3uqkbh4thp65"]
 
 [ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
 
@@ -7,5 +7,10 @@ script = ExtResource("1_card")
 card_id = "Rapid_Turn"
 title = "急速回転"
 description = "そのターンに移動した騎兵は0CPで回転できる。"
-formation = Array[int]([4, 0, 0, 0, 4, 0, 0, 0, 0])
-effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Cavalry", "flag": "free_rotations_after_move", "value": -1}])
+formation = Array[int]([4, 1, 0, 1, 4, 0, 0, 0, 0])
+effects = Array[Dictionary]([{
+"flag": "free_rotations_after_move",
+"target_unit": "Cavalry",
+"type": "set_unit_flag",
+"value": -1
+}])
