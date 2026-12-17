@@ -9,12 +9,12 @@ extends Node
 @export var unit_controller: Node3D
 
 var cards: Dictionary = {}          # キー: カードID, 値: CardData
-var acquired_cards: Dictionary = {} # キー: カードID, 値: {"player": 獲得プレイヤー, "turn": 獲得したターン数}
+var acquired_cards: Dictionary = {"player1": {}, "player2": {}} # プレイヤーごとの取得済みカード。キー: プレイヤー, 値: {カードID: {"turn": 獲得したターン数}}
 var available_cards: Array[String] = [] # 現在のターンプレイヤーが獲得可能なカードID
 var has_acquired_this_turn: bool = false # 1ターンに獲得できるカードは1枚まで
+var debug_all_acquirable: bool = false # デバッグ用: 段の開放と陣形の条件を無視して全カードを獲得可能にする
 var activated_this_turn: Dictionary = {} # 今ターンに発動済みの発動型カードID
-const ACQUIRE_CP_COST := 1 # カード1枚を獲得するのに消費するCP
-const ACTIVATE_CP_COST := 1 # 発動型カードを発動するのに消費するCP
+const ACTIVATE_CP_COST := 1 # 発動型カードを発動するのに消費するCP（敵を撃破して得る CP のプールから払う）
 const CARD_RESOURCE_DIR = "res://Data/Cards/"
 const TREE_DATA_PATH = "res://Data/card_trees.json"
 var tree_card_ids: Dictionary = {} # キー: ツリーID, 値: そのツリーのカードID（小文字）の配列
@@ -106,7 +106,11 @@ func is_card_unlocked(player: String, card_id: String) -> bool:
 ## 指定プレイヤーが、キー（小文字のカードID）のカードを取得済みか
 func _is_acquired_by(player: String, key: String) -> bool:
 	var card_id: String = card_id_by_key.get(key, "")
-	return acquired_cards.has(card_id) and acquired_cards[card_id]["player"] == player
+	return has_acquired(player, card_id)
+
+## 指定プレイヤーが、そのカードを取得済みか
+func has_acquired(player: String, card_id: String) -> bool:
+	return acquired_cards.get(player, {}).has(card_id)
 
 ## カード表示用の CardData を取得（存在しなければ null）
 func get_card_view_data(card_id: String) -> CardData:
@@ -153,27 +157,48 @@ func _formation_offset(player: String, row: int, col: int) -> Vector2i:
 	return Vector2i(col, row)
 
 ## 陣形の1マス分の指定 (例: "AlliesInfantry", "AlliesAnyUnit", "EnemiesCavalry", "Empty") に合致するか判定
-## 駒の向きは問わない
+## 向きの指定（例: "AlliesInfantry:Front"）がある場合は、駒の向きも合う必要がある（null・empty は向きを問わない）
 func _matches_formation_cell(token: String, unit: Node, player: String) -> bool:
-	if token == "Empty":
+	var parts := token.split(":")
+	var base: String = parts[0]
+	var facing: String = parts[1] if parts.size() > 1 else ""
+	if base == "Empty":
 		return unit == null
 	if unit == null:
 		return false
 
 	var unit_type: String
-	if token.begins_with("Allies"):
+	if base.begins_with("Allies"):
 		if unit.team != player:
 			return false
-		unit_type = token.trim_prefix("Allies")
-	elif token.begins_with("Enemies"):
+		unit_type = base.trim_prefix("Allies")
+	elif base.begins_with("Enemies"):
 		if unit.team == player:
 			return false
-		unit_type = token.trim_prefix("Enemies")
+		unit_type = base.trim_prefix("Enemies")
 	else:
-		push_warning("未知の陣形指定です: " + token)
+		push_warning("未知の陣形指定です: " + base)
 		return false
 
-	return unit_type == "AnyUnit" or unit.type == unit_type
+	if not (unit_type == "AnyUnit" or unit.type == unit_type):
+		return false
+	if facing == "":
+		return true
+	return board_manager.get_unit_forward_vector(unit) == _facing_vector(player, facing)
+
+## 陣営から見た向き（"Front" など）を、盤面上の前方向ベクトルに変換
+## player1 は前が -Z・左が -X、player2 は前が +Z・左が +X（_formation_offset と同じ向き）
+func _facing_vector(player: String, facing: String) -> Vector2i:
+	var front := Vector2i(0, -1) if player == "player1" else Vector2i(0, 1)
+	var left := Vector2i(-1, 0) if player == "player1" else Vector2i(1, 0)
+	match facing:
+		"Back":
+			return -front
+		"Left":
+			return left
+		"Right":
+			return -left
+	return front
 
 ###################################
 ## カードの獲得					 ##
@@ -184,33 +209,40 @@ func refresh_available_cards() -> void:
 	var player = game_main_script.get_current_turn_player()
 	available_cards = []
 
-	var cp: int = game_main_script.unit_controll_point.get(player, 0)
-	if not has_acquired_this_turn and not game_main_script.is_game_over and cp >= ACQUIRE_CP_COST:
+	# 獲得は1ターンに1枚まで（CP は使わない）
+	if not has_acquired_this_turn and not game_main_script.is_game_over:
 		for card_id in cards.keys():
-			# 各カードはゲーム中に双方合わせて1枚のみ
-			if acquired_cards.has(card_id):
+			# 各カードは、そのプレイヤーがゲーム中に1枚だけ取得できる（相手の取得は影響しない）
+			if has_acquired(player, card_id):
 				continue
-			# 選んだツリーの、開いている段のカードだけが獲得できる
-			if not is_card_unlocked(player, card_id):
-				continue
-			if has_formation(player, cards[card_id].get_formation_tokens()):
-				available_cards.append(card_id)
+			# デバッグ用の全獲得モードでは、段の開放と陣形の条件を無視する
+			if not debug_all_acquirable:
+				# 選んだツリーの、開いている段のカードだけが獲得できる
+				if not is_card_unlocked(player, card_id):
+					continue
+				if not has_formation(player, cards[card_id].get_formation_tokens()):
+					continue
+			available_cards.append(card_id)
 
 	available_cards_changed.emit(player, available_cards)
+
+## デバッグ用: 段の開放と陣形の条件を無視して、未獲得の全カードを獲得可能にするかを切り替える（1ターン1枚の制限は残す）
+func set_debug_all_acquirable(enabled: bool) -> void:
+	debug_all_acquirable = enabled
+	refresh_available_cards()
 
 ## 現在のターンプレイヤーが今すぐ獲得できるカードがあるか
 func has_acquirable_card() -> bool:
 	return not available_cards.is_empty()
 
-## カードを獲得（ACQUIRE_CP_COST のCPを消費）
+## カードを獲得（1ターンに1枚まで。CP は使わない）
 func acquire_card(player: String, card_id: String) -> void:
 	# 獲得できるのはターンプレイヤーが、現在陣形が成立しているカードのみ
 	if player != game_main_script.get_current_turn_player() or not card_id in available_cards:
 		return
 
-	acquired_cards[card_id] = {"player": player, "turn": game_main_script.turn_count}
+	acquired_cards[player][card_id] = {"turn": game_main_script.turn_count}
 	has_acquired_this_turn = true
-	game_main_script.consume_unit_controll_point(player, ACQUIRE_CP_COST)
 
 	# 永続パッシブは獲得した瞬間から効果を発揮（使い切りは使用時に発動）
 	if cards[card_id].usage == CardData.Usage.PASSIVE:
@@ -222,32 +254,31 @@ func acquire_card(player: String, card_id: String) -> void:
 ## プレイヤーが所持しているカードIDの一覧
 func get_owned_cards(player: String) -> Array[String]:
 	var owned: Array[String] = []
-	for card_id in acquired_cards.keys():
-		if acquired_cards[card_id]["player"] == player:
-			owned.append(card_id)
+	for card_id in acquired_cards.get(player, {}).keys():
+		owned.append(card_id)
 	return owned
 
 ## プレイヤーが所持している発動型カードのID一覧（手札に並べる用）
 func get_owned_activation_cards(player: String) -> Array[String]:
 	var owned: Array[String] = []
-	for card_id in acquired_cards.keys():
-		if acquired_cards[card_id]["player"] == player and cards[card_id].usage == CardData.Usage.ACTIVATION:
+	for card_id in acquired_cards.get(player, {}).keys():
+		if cards[card_id].usage == CardData.Usage.ACTIVATION:
 			owned.append(card_id)
 	return owned
 
 ## 使い切りカードが使用可能か（獲得した次のターンから使用可能）
 func can_use_one_time_card(player: String, card_id: String) -> bool:
-	if not acquired_cards.has(card_id) or acquired_cards[card_id]["player"] != player:
+	if not has_acquired(player, card_id):
 		return false
 	if cards[card_id].usage != CardData.Usage.ONE_TIME:
 		return false
-	return game_main_script.turn_count > acquired_cards[card_id]["turn"]
+	return game_main_script.turn_count > acquired_cards[player][card_id]["turn"]
 
 ## 発動型カードを、CPを消費して発動する（1ターンに1回まで）
 func can_activate_card(player: String, card_id: String) -> bool:
 	if player != game_main_script.get_current_turn_player() or game_main_script.is_game_over:
 		return false
-	if not acquired_cards.has(card_id) or acquired_cards[card_id]["player"] != player:
+	if not has_acquired(player, card_id):
 		return false
 	if cards[card_id].usage != CardData.Usage.ACTIVATION or activated_this_turn.has(card_id):
 		return false
@@ -265,7 +296,9 @@ func activate_card(player: String, card_id: String) -> void:
 			"advance_all_units":
 				_advance_all_units(player, effect.get("target_unit", ""))
 			"grant_free_fire":
-				unit_controller.grant_free_fire(player, effect.get("count", 0))
+				unit_controller.grant_free_fire(player)
+			"grant_free_rotation_after_move":
+				unit_controller.grant_free_rotation_after_move(player, effect.get("target_unit", ""), effect.get("count", 0))
 			_:
 				push_warning("未実装の発動効果です: " + str(effect.get("type", "")))
 
@@ -273,23 +306,10 @@ func activate_card(player: String, card_id: String) -> void:
 	card_activated.emit(player, card_id)
 	refresh_available_cards()
 
-## 指定した兵科の味方を全員、同時に1マス前進させる
-## 前進先が空いていない駒（他の駒と衝突する駒を含む）は動かない。判定は前進前の盤面で行う
+## 全軍前進: 指定した兵科の味方の移動を、今ターン 0CP にする（移動は登録して、ターン終了時に解決する）
 func _advance_all_units(player: String, unit_type: String) -> void:
-	var moves: Array = [] # [駒, 前進先]
-	var destination_count: Dictionary = {} # 前進先 -> 向かう駒の数
-	for unit in board_manager.grid_data.values():
-		if not is_instance_valid(unit) or unit.team != player or unit.type != unit_type:
-			continue
-		var to_pos: Vector2i = unit.grid_pos + board_manager.get_unit_forward_vector(unit)
-		if not board_manager.is_in_board(to_pos) or not board_manager.is_empty(to_pos):
-			continue
-		moves.append([unit, to_pos])
-		destination_count[to_pos] = destination_count.get(to_pos, 0) + 1
-
-	for move in moves:
-		if destination_count[move[1]] == 1:
-			board_manager.move_unit(move[0], move[1])
+	# 今ターン、この兵科の移動は 0CP になる（移動は通常どおり登録し、解決時に動く）
+	unit_controller.grant_free_move(player, unit_type)
 
 func _on_turn_changed(_player: String) -> void:
 	has_acquired_this_turn = false

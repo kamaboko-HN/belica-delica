@@ -17,10 +17,15 @@ var selected_unit_shoot_status_dict: Dictionary
 var selected_unit_merged_status_dict: Dictionary
 
 const MAX_STRAIGHT_RANGE := 20 # 無限直進の判定に使う最大距離（盤面の端で打ち切られる）
-var free_rotations_left: Dictionary = {} # 移動したユニット -> 0CPで回転できる残り回数（-1 は無制限）
-var free_fire_remaining: Dictionary = {"player1": 0, "player2": 0} # 0CPで射撃できる残り回数（連続射撃）
+var free_rotation_after_move: Dictionary = {"player1": {}, "player2": {}} # 今ターン、移動後に無消費で回転できる兵科 -> 回数（-1 は無制限）
+var free_fire_artillery: Dictionary = {"player1": false, "player2": false} # 今ターン、砲兵の射撃が0CPか（連続射撃）
+var free_move_types: Dictionary = {"player1": [], "player2": []} # 今ターン、移動が0CPになる兵科（全軍前進）
 var pursuit_unit: Node3D = null # 追撃の機会がある騎兵（撃破直後の1回だけ）
 var pursuit_cell: Vector2i = Vector2i.ZERO # 追撃で前進できる空きマス
+
+var action_queue := ActionQueue.new() # 登録された行動（ターン終了時に登録順に解決する）
+var action_view: ActionView # 行動の矢印と、キャンセルボタンの表示
+const ACTION_INTERVAL := 0.3 # 行動の解決で、1つの行動と次の行動の間隔（秒）
 
 enum DictType {
 	MoveVector,
@@ -30,6 +35,19 @@ enum DictType {
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	load_base_unit_settings(unit_settings_json)
+
+	action_view = ActionView.new()
+	add_child(action_view)
+	action_view.setup(action_queue, get_world_position_of, get_turn_player)
+	action_view.cancel_pressed.connect(_on_action_cancel_pressed)
+	if is_instance_valid(game_main_script):
+		game_main_script.resolving_actions.connect(_on_resolving_actions)
+	if is_instance_valid(grid_map):
+		grid_map.connect("background_clicked", _on_background_clicked)
+
+## グリッド座標からワールド座標を取得（行動の矢印の表示用）
+func get_world_position_of(grid_pos: Vector2i) -> Vector3:
+	return game_main_script.board_manager.get_world_position_for_unit(grid_pos)
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -262,7 +280,7 @@ func refresh_selected_unit() -> void:
 
 ## ユニットがクリックされたら選択中のユニットを設定
 func _on_unit_clicked(clicked_unit: Node3D) -> void:
-	if not game_main_script.match_started:
+	if not game_main_script.can_act_locally() or _choice_pending:
 		return
 	# 追撃の機会は、別のユニットを選んだ時点で取り消す
 	if is_pursuit_pending():
@@ -273,11 +291,21 @@ func _on_unit_clicked(clicked_unit: Node3D) -> void:
 	if clicked_unit.is_queued_for_deletion():
 		return
 
+	# 行動を登録済みの駒は選択せず、指示をキャンセルするボタンを出す
+	action_view.hide_cancel()
+	if action_queue.has_action(clicked_unit) and clicked_unit.team == game_main_script.get_current_turn_player():
+		if is_instance_valid(selected_unit):
+			send_clear_highlights()
+			deselect_unit()
+		action_view.show_cancel_for(clicked_unit)
+		return
+
 	last_clicked_unit = clicked_unit
 	print("クリックされたユニット: ", clicked_unit.type, " (チーム: ", clicked_unit.team, ")")
 	debug_label.text = "クリックされたユニット: " + str(clicked_unit.type) + " (チーム: " + str(clicked_unit.team) + ")"
-	# CPが0（カード獲得のためにターン終了を待っている間など）は選択できない
-	if not game_main_script.has_unit_controll_point(clicked_unit.team):
+
+	# CP が無い駒は行動できないので選択しない（ただし 0CP で行動できる効果（全軍前進・連続射撃）がある駒は除く）
+	if not game_main_script.has_unit_controll_point(clicked_unit.team) and not has_free_move(clicked_unit) and not has_free_fire(clicked_unit):
 		return
 
 	# 手番の確認
@@ -317,7 +345,7 @@ signal move_unit(selected_unit: Node3D, target_pos: Vector2i)
 signal fire_unit(selected_unit: Node3D, target_pos: Vector2i)
 
 func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
-	if not game_main_script.match_started:
+	if not game_main_script.can_act_locally() or _choice_pending:
 		return
 	# 追撃の機会があるときは、前進先をクリックしたら0CPで前進する。それ以外のクリックは追撃を取り消す
 	if is_pursuit_pending():
@@ -333,25 +361,21 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 	# ユニットが選択されていない、またはゲーム終了後は何もしない
 	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
 		return
-	if not game_main_script.has_unit_controll_point(selected_unit.team):
-		return
-
-	# 射線上で最も手前の敵ユニットのマスをクリックしたら射撃（移動より優先）
+	# 射撃可能なマス（射線上で最も手前の敵ユニット、または空きマス）をクリックしたら射撃（移動より優先）
 	# 手前に味方が居る場合、その味方のクリックは選択の切り替えとして扱う（射撃の対象にしない）
 	var shoot_status = selected_unit_shoot_status_dict.get(grid_pos)
-	if shoot_status == BoardManager.GridStatus.ExistEnemyShootable:
-		print("選択中のユニットが射撃します -> ", grid_pos)
-		var shooter_team: String = selected_unit.team
-		var shooter: Node3D = selected_unit
-		# 連続射撃で残っている0CP射撃なら、行動（CP）を消費しない
-		var free_fire: bool = try_use_free_fire(shooter)
-		send_clear_highlights()
-		deselect_unit()
-		fire_unit.emit(shooter, grid_pos)
-
-		# 射撃は移動とは別の1行動を消費
-		if not free_fire:
-			game_main_script.consume_unit_controll_point(shooter_team)
+	# 空きマスも射撃先にできる（弾が落ちるだけ）。ただし移動先にもなるマスは移動を優先する
+	var is_move_here: bool = selected_unit_move_status_dict.get(grid_pos) in [
+		BoardManager.GridStatus.Movable,
+		BoardManager.GridStatus.ExistEnemyPushable,
+		BoardManager.GridStatus.ExistEnemyDestroyable,
+	] and grid_pos in get_selected_unit_valid_move_positions()
+	# 移動先にも射撃先にもなる空きマスは、移動か射撃かを選ばせる
+	if shoot_status == BoardManager.GridStatus.Shootable and is_move_here:
+		_choose_move_or_fire(grid_pos)
+		return
+	if shoot_status == BoardManager.GridStatus.ExistEnemyShootable or shoot_status == BoardManager.GridStatus.Shootable:
+		_register_fire(grid_pos)
 		return
 
 	# 移動可能範囲のリストを取得（または selected_unit_move_status_dict を参照）
@@ -367,26 +391,22 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 
 	# クリックされたマスが移動可能範囲に含まれているか確認
 	if grid_pos in valid_moves and can_enter:
-		print("選択中のユニットを移動します -> ", grid_pos)
-		var team: String = selected_unit.team
-		var mover: Node3D = selected_unit
-		# BoardManager などを通じて移動処理を実行
-		move_unit.emit(mover, grid_pos)
+		_register_move(grid_pos)
 
-		# 移動後に回転できる効果（機動機術・急速回転）があれば、その回数を記録
-		var free_rotations: int = get_unit_data(mover).get("free_rotations_after_move", 0)
-		if free_rotations != 0:
-			free_rotations_left[mover] = free_rotations
-
-		# 移動は1行動を消費（1手番につき移動または回転）
-		game_main_script.consume_unit_controll_point(team)
-
-		# ハイライト解除。追撃できる場合は同じユニットを選択したまま、前進先だけを表示する
+	# 何もないマス（行動の対象でなく、駒も無いマス）をクリックしたら選択を解除する
+	# 駒が居るマスは駒のクリック処理（_on_unit_clicked）が選択を扱うので、ここでは何もしない
+	if is_instance_valid(selected_unit) and game_main_script.board_manager.get_unit_at(grid_pos) == null:
 		send_clear_highlights()
-		if is_pursuit_pending():
-			game_main_script.board_manager.display_move_highlights_by_status({pursuit_cell: BoardManager.GridStatus.Movable})
-		else:
-			deselect_unit()
+		deselect_unit()
+
+## 盤面の外（何もない場所）をクリックしたら、選択と登録済みの行動の表示を解除する
+func _on_background_clicked() -> void:
+	if game_main_script.is_resolving:
+		return
+	action_view.hide_cancel()
+	if is_instance_valid(selected_unit):
+		send_clear_highlights()
+		deselect_unit()
 
 ######################################
 ## ユニットの回転						##
@@ -395,48 +415,55 @@ func _on_grid_map_cell_clicked(grid_pos: Vector2i) -> void:
 ## 選択中のユニットを回転させる (direction: 1 = 左回転, -1 = 右回転)
 func rotate_selected_unit(direction: int) -> void:
 	_clear_pursuit()
-	if not is_instance_valid(selected_unit) or game_main_script.is_game_over:
+	if not is_instance_valid(selected_unit) or not game_main_script.can_act_locally():
 		return
-	if not game_main_script.has_unit_controll_point(selected_unit.team):
+	# 回転は登録のみ。実際の回転はターン終了時に行動キューを解決して行う（相手にも同じ登録を送る）
+	if not game_main_script.submit("rotate", [selected_unit.grid_pos, direction]):
 		return
 
-	# 1. ユニットの設定を取得
-	var unit_data: Dictionary = get_unit_data(selected_unit)
+	# 1駒1行動のため選択を解除
+	send_clear_highlights()
+	deselect_unit()
+
+## 回転の登録を盤面に適用する（自分の操作・相手の操作のどちらも。適用できたら true）
+func apply_rotate(grid_pos: Vector2i, direction: int) -> bool:
+	var unit: Node3D = game_main_script.board_manager.get_unit_at(grid_pos)
+	if not is_instance_valid(unit) or unit.team != get_turn_player():
+		return false
+	return try_register_rotate(unit, direction)
+
+## 回転を登録する。回転にCPを使う駒は、CP が足りなければ登録しない
+func try_register_rotate(unit: Node3D, direction: int) -> bool:
+	var unit_data: Dictionary = get_unit_data(unit)
 	if not unit_data.get("can_rotate", false):
 		print("このユニットは回転できません")
-		return
-
-	# 2. rotation_step 分だけ回転 (Y軸の正回転 = 上から見て反時計回り = ユニットから見て左)
-	var step: float = unit_data.get("rotation_step", 90)
-	selected_unit.rotation_degrees.y = posmod(int(round(selected_unit.rotation_degrees.y + step * direction)), 360)
-
-	# 3. 回転の行動を消費（移動後の無消費回転、または回転にCPを使わない砲兵（機動砲兵）は消費しない）
-	var free_left: int = free_rotations_left.get(selected_unit, 0)
-	var is_free: bool = free_left != 0
-	if is_free and free_left > 0:
-		free_rotations_left[selected_unit] = free_left - 1
-	if not is_free and unit_data.get("rotation_costs_cp", true):
-		game_main_script.consume_unit_controll_point(selected_unit.team)
-
-	# 4. 向きが変わったのでハイライトを更新（行動が残っていなければ選択解除）
-	send_clear_highlights()
-	if game_main_script.unit_controll_point[selected_unit.team] > 0:
-		set_select_unit(selected_unit)
-	else:
-		deselect_unit()
+		return false
+	# 回転にCPを使わない砲兵（機動砲兵）は CP を消費しない（移動後の回転は解決時に別に確認する）
+	var cost: int = 0 if not unit_data.get("rotation_costs_cp", true) else 1
+	if cost > 0 and not game_main_script.has_unit_controll_point(unit.team):
+		return false
+	if not action_queue.add_rotate(unit, direction, cost):
+		return false
+	if cost > 0:
+		game_main_script.consume_unit_controll_point(unit.team)
+	return true
 
 ######################################
 ## ターンチェンジ						##
 ######################################
 
 func _on_main_game_turn_changed(player: String) -> void:
+	# 相手の登録済みの矢印・キャンセルは見せない（ターンプレイヤーの登録だけを表示する）
+	action_view.hide_cancel()
+	action_view.refresh()
 	if selected_unit_move_status_dict != null or selected_unit_move_status_dict != {}:
 		send_clear_highlights()
 		selected_unit_move_status_dict = {}
 	deselect_unit()
 	# 移動後の無消費回転・0CP射撃は、ターンをまたいで持ち越さない
-	free_rotations_left.clear()
-	free_fire_remaining = {"player1": 0, "player2": 0}
+	free_rotation_after_move = {"player1": {}, "player2": {}}
+	free_fire_artillery = {"player1": false, "player2": false}
+	free_move_types = {"player1": [], "player2": []}
 	_clear_pursuit()
 
 ## 追撃: 騎兵が撃破した直後の前進の機会を受け取り、前進先を表示する
@@ -453,17 +480,334 @@ func _clear_pursuit() -> void:
 		game_main_script.board_manager.clear_move_highlights({pursuit_cell: true})
 	pursuit_unit = null
 
-## 連続射撃の効果: 指定プレイヤーの砲兵が、今ターン 0CP で射撃できる回数を追加
-func grant_free_fire(player: String, count: int) -> void:
-	if player in free_fire_remaining.keys():
-		free_fire_remaining[player] += count
+## 連続射撃の効果: 指定プレイヤーの砲兵の射撃を、今ターン 0CP にする
+func grant_free_fire(player: String) -> void:
+	if free_fire_artillery.has(player):
+		free_fire_artillery[player] = true
 
-## 射撃するユニットが、0CP射撃の残りを使うか判定し、使う場合は残り回数を1減らす
-func try_use_free_fire(shooter: Node3D) -> bool:
-	if shooter.type != "Artillery":
+## 移動後の無消費回転の効果: 指定プレイヤーの指定兵科が、今ターン移動した後に回転できる回数を設定する（-1 は無制限）
+func grant_free_rotation_after_move(player: String, unit_type: String, count: int) -> void:
+	if free_rotation_after_move.has(player):
+		free_rotation_after_move[player][unit_type] = count
+
+## 全軍前進の効果: 指定プレイヤーの指定兵科の移動を、今ターン 0CP にする
+func grant_free_move(player: String, unit_type: String) -> void:
+	if free_move_types.has(player) and not unit_type in free_move_types[player]:
+		free_move_types[player].append(unit_type)
+
+######################################
+## 行動キューの解決					##
+######################################
+
+## キャンセルボタンが押された: 登録を取り消し、消費していた CP を返す
+func _on_action_cancel_pressed(unit: Node3D) -> void:
+	if not game_main_script.can_act_locally():
+		return
+	game_main_script.submit("cancel", [unit.grid_pos])
+
+## 登録された行動の取り消しを盤面に適用する（自分の操作・相手の操作のどちらも。適用できたら true）
+func apply_cancel(grid_pos: Vector2i) -> bool:
+	var unit: Node3D = game_main_script.board_manager.get_unit_at(grid_pos)
+	if not is_instance_valid(unit):
 		return false
-	var remaining: int = free_fire_remaining.get(shooter.team, 0)
-	if remaining <= 0:
+	var entry: Dictionary = action_queue.cancel(unit)
+	if entry.is_empty():
 		return false
-	free_fire_remaining[shooter.team] = remaining - 1
+	var cost: int = entry["cost"]
+	if cost > 0:
+		game_main_script.refund_unit_controll_point(unit.team, cost)
 	return true
+
+## 両プレイヤーがターン終了したとき: 登録された行動を登録順に解決する
+func _on_resolving_actions() -> void:
+	resolve_action_queue()
+
+## 現在のターンプレイヤーの陣営（矢印や登録の表示範囲に使う）
+func get_turn_player() -> String:
+	return game_main_script.get_current_turn_player()
+
+## 行動キューを登録順に解決する。各行動は解決の直前に、その時点の盤面で検証する
+func resolve_action_queue() -> void:
+	var entries: Array = action_queue.interleaved_entries()
+	action_queue.clear()
+	for entry in entries:
+		if game_main_script.is_game_over:
+			break
+		var unit = entry["unit"]
+		if not is_instance_valid(unit) or unit.is_queued_for_deletion():
+			continue
+		# 撃破の加点先を判定できるよう、行動する陣営を記録しておく
+		game_main_script.acting_player = unit.team
+		if entry["type"] == ActionQueue.Type.MOVE:
+			await _execute_move(unit, entry["offset"])
+		elif entry["type"] == ActionQueue.Type.ROTATE:
+			_execute_rotate(unit, entry["direction"])
+		else:
+			_execute_fire(unit, entry["target"])
+		game_main_script.acting_player = ""
+		# 1つの行動が見えるように、次の行動まで間隔を空ける
+		await get_tree().create_timer(ACTION_INTERVAL).timeout
+	game_main_script.acting_player = ""
+	_clear_pursuit()
+	game_main_script.is_resolving = false
+
+## 登録された移動を実行する（移動先が今も有効なときだけ）
+func _execute_move(unit: Node3D, offset: Vector2i) -> void:
+	# 登録時の移動量で移動先を求める。押し出された駒は、押された地点から同じ移動量で動く
+	var target: Vector2i = unit.grid_pos + offset
+	var valid_moves: Array[Vector2i] = get_selected_unit_valid_move_positions(unit)
+	if not valid_moves.has(target):
+		return
+	var status = game_main_script.board_manager.evaluate_move_positions(unit, valid_moves, true).get(target)
+	var can_enter: bool = status in [
+		BoardManager.GridStatus.Movable,
+		BoardManager.GridStatus.ExistEnemyPushable,
+		BoardManager.GridStatus.ExistEnemyDestroyable,
+	]
+	if not can_enter:
+		return
+	move_unit.emit(unit, target)
+	await _after_move(unit)
+
+## 登録された回転を実行する（CP は登録時に消費済み）
+func _execute_rotate(unit: Node3D, direction: int) -> void:
+	var unit_data: Dictionary = get_unit_data(unit)
+	if not unit_data.get("can_rotate", false):
+		return
+	var step: float = unit_data.get("rotation_step", 90)
+	unit.rotation_degrees.y = posmod(int(round(unit.rotation_degrees.y + step * direction)), 360)
+
+## 登録された射撃を実行する（射撃先が今も敵の射撃対象のときだけ）
+func _execute_fire(unit: Node3D, target: Vector2i) -> void:
+	var fire_positions: Array[Vector2i] = get_selected_unit_valid_fire_positions(unit)
+	if fire_positions.is_empty():
+		return
+	var status = game_main_script.board_manager.evaluate_fire_coordinates(unit, fire_positions).get(target)
+	# 敵に当たるマス、または空きマス（弾が落ちるだけ）への射撃を実行する
+	if status != BoardManager.GridStatus.ExistEnemyShootable and status != BoardManager.GridStatus.Shootable:
+		return
+	fire_unit.emit(unit, target)
+
+## 選択中の駒の移動を登録する（移動先が有効なときだけ）
+func _register_move(grid_pos: Vector2i) -> void:
+	print("移動を登録します -> ", grid_pos)
+	# 移動は登録のみ（実際の移動はターン終了時）。相手にも同じ登録を送る
+	if not game_main_script.submit("move", [selected_unit.grid_pos, grid_pos]):
+		return
+	send_clear_highlights()
+	deselect_unit()
+
+## 登録された移動を盤面に適用する（自分の操作・相手の操作のどちらも。適用できたら true）
+func apply_move(from_pos: Vector2i, target: Vector2i) -> bool:
+	var mover: Node3D = game_main_script.board_manager.get_unit_at(from_pos)
+	if not is_instance_valid(mover) or mover.team != get_turn_player():
+		return false
+	return try_register_move(mover, target)
+
+## 移動を登録する。移動先が今の盤面で移動できる（空き・押し出し・撃破）ときだけ登録する
+func try_register_move(mover: Node3D, target: Vector2i) -> bool:
+	var valid_moves: Array[Vector2i] = get_selected_unit_valid_move_positions(mover)
+	var attack_with_move: bool = get_selected_unit_attackable_with_move(mover) == true
+	var status = game_main_script.board_manager.evaluate_move_positions(mover, valid_moves, attack_with_move).get(target)
+	var can_enter: bool = status in [
+		BoardManager.GridStatus.Movable,
+		BoardManager.GridStatus.ExistEnemyPushable,
+		BoardManager.GridStatus.ExistEnemyDestroyable,
+	]
+	if not can_enter:
+		return false
+	# 全軍前進の効果がある兵科の移動は 0CP
+	var move_cost: int = 0 if has_free_move(mover) else 1
+	if move_cost > 0 and not game_main_script.has_unit_controll_point(mover.team):
+		return false
+	if not action_queue.add_move(mover, target, move_cost):
+		return false
+	if move_cost > 0:
+		game_main_script.consume_unit_controll_point(mover.team)
+	return true
+
+## 選択中の駒の射撃を登録する（連続射撃の0CP射撃は CP を消費しない）
+func _register_fire(grid_pos: Vector2i) -> void:
+	print("射撃を登録します -> ", grid_pos)
+	# 射撃は登録のみ。実際の射撃はターン終了時に行動キューを解決して行う。相手にも同じ登録を送る
+	if not game_main_script.submit("fire", [selected_unit.grid_pos, grid_pos]):
+		return
+	send_clear_highlights()
+	deselect_unit()
+
+## 登録された射撃を盤面に適用する（自分の操作・相手の操作のどちらも。適用できたら true）
+func apply_fire(from_pos: Vector2i, target: Vector2i) -> bool:
+	var shooter: Node3D = game_main_script.board_manager.get_unit_at(from_pos)
+	if not is_instance_valid(shooter) or shooter.team != get_turn_player():
+		return false
+	return try_register_fire(shooter, target)
+
+## 射撃を登録する。射撃先が今の盤面で撃てる（敵に当たる・空きマス）ときだけ登録する
+func try_register_fire(shooter: Node3D, target: Vector2i) -> bool:
+	var fire_positions: Array[Vector2i] = get_selected_unit_valid_fire_positions(shooter)
+	var status = game_main_script.board_manager.evaluate_fire_coordinates(shooter, fire_positions).get(target)
+	if status != BoardManager.GridStatus.ExistEnemyShootable and status != BoardManager.GridStatus.Shootable:
+		return false
+	# 連続射撃で残っている0CP射撃なら、行動（CP）を消費しない
+	var free_fire: bool = has_free_fire(shooter)
+	var fire_cost: int = 0 if free_fire else 1
+	if fire_cost > 0 and not game_main_script.has_unit_controll_point(shooter.team):
+		return false
+	if not action_queue.add_fire(shooter, target, fire_cost, free_fire):
+		return false
+	if not free_fire:
+		game_main_script.consume_unit_controll_point(shooter.team)
+	return true
+
+## 空きマスが移動先にも射撃先にもなるとき、選択肢を出して移動か射撃かを選ばせる
+func _choose_move_or_fire(grid_pos: Vector2i) -> void:
+	if _choice_pending:
+		return
+	_choice_pending = true
+	var chooser: Node3D = selected_unit
+	var choice: int = await _ask_move_or_fire(_cell_screen_position(grid_pos))
+	_choice_pending = false
+	# 選択肢を出している間に選択が変わっていたら何もしない
+	if not is_instance_valid(chooser) or chooser != selected_unit:
+		return
+	if choice == 0:
+		_register_move(grid_pos)
+	else:
+		_register_fire(grid_pos)
+
+## 連続射撃の効果で、この砲兵の射撃が0CPか
+func has_free_fire(shooter: Node3D) -> bool:
+	return shooter.type == "Artillery" and free_fire_artillery.get(shooter.team, false)
+
+## 全軍前進の効果で、この駒の移動が0CPか
+func has_free_move(mover: Node3D) -> bool:
+	return free_move_types.get(mover.team, []).has(mover.type)
+
+## 移動の後: 追撃の前進と、移動後の無消費回転を、行動する陣営に確認しながら行う
+func _after_move(mover: Node3D) -> void:
+	# 追撃: 撃破した騎兵を1マス前進させるか（前進先が空いているときだけ確認する）
+	if is_pursuit_pending() and pursuit_unit == mover:
+		var pursuer: Node3D = pursuit_unit
+		var cell: Vector2i = pursuit_cell
+		pursuit_unit = null
+		var board = game_main_script.board_manager
+		if is_instance_valid(pursuer) and not pursuer.is_queued_for_deletion() and board.is_in_board(cell) and board.is_empty(cell):
+			var choice: int = await _ask_choice("追撃: 騎兵を1マス前進させますか？", ["前進する", "前進しない"])
+			if choice == 0 and is_instance_valid(pursuer) and board.is_empty(cell):
+				board.move_unit(pursuer, cell)
+	_clear_pursuit()
+
+	# 移動後の無消費回転: 回転する/しないを選ぶ。回数が有限ならその回数まで、無制限（-1）なら「回転しない」を選ぶまで
+	# 左回転か右回転を選ぶと、その1回で選択は終わる。「回転しない」なら何もしない
+	if not is_instance_valid(mover) or mover.is_queued_for_deletion():
+		return
+	if free_rotation_after_move.get(mover.team, {}).get(mover.type, 0) == 0:
+		return
+	var choice_rotate: int = await _ask_choice("移動後の回転（CPは消費しません）", ["左回転", "右回転", "回転しない"])
+	if choice_rotate == 2 or not is_instance_valid(mover) or mover.is_queued_for_deletion():
+		return
+	_execute_rotate(mover, 1 if choice_rotate == 0 else -1)
+
+signal _choice_made(index: int)
+var _choice_pending: bool = false # 入力中の選択肢（移動か射撃か）を待っている間は、盤面の操作を受け付けない
+var _choice_panel: PanelContainer
+var _choice_label: Label
+var _choice_box: VBoxContainer
+
+## 行動する陣営に選択肢を出し、選ばれた番号を返す（解決はこの間待つ）
+func _ask_choice(title: String, options: Array) -> int:
+	# 解決中は行動する陣営、入力中はターンプレイヤーの陣営を表示する
+	var team: String = game_main_script.acting_player if game_main_script.acting_player != "" else get_turn_player()
+	# オンラインで相手の陣営の選択は、相手側の画面で選ばれるのを待つ
+	if NetworkSession.is_online and not NetworkSession.is_local_team(team):
+		return await NetworkSession.wait_remote_choice()
+	if _choice_panel == null:
+		_build_choice_ui()
+	var who: String = "プレイヤー" + team.trim_prefix("player")
+	_choice_label.text = who + "　" + title
+	for child in _choice_box.get_children():
+		_choice_box.remove_child(child)
+		child.queue_free()
+	for i in range(options.size()):
+		var button := Button.new()
+		button.text = options[i]
+		button.custom_minimum_size = Vector2(240, 40)
+		button.pressed.connect(_on_choice_pressed.bind(i))
+		_choice_box.add_child(button)
+	_choice_panel.show()
+	var index: int = await _choice_made
+	_choice_panel.hide()
+	# 相手の陣営の画面にも、選んだ番号を届ける
+	NetworkSession.send_choice(index)
+	return index
+
+## 移動と射撃の選択ボタンを、マスの画面上の座標に対して配置する（移動は左上、射撃は右上）
+const MOVE_FIRE_MARGIN := 8.0
+var _mf_move_button: Button
+var _mf_fire_button: Button
+signal _mf_chosen(index: int)
+
+func _ask_move_or_fire(anchor_pos: Vector2) -> int:
+	if _mf_move_button == null:
+		_build_move_or_fire_ui()
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var anchor: Vector2 = anchor_pos if anchor_pos.x >= 0.0 else screen * 0.5
+	var move_size: Vector2 = _mf_move_button.get_combined_minimum_size()
+	var fire_size: Vector2 = _mf_fire_button.get_combined_minimum_size()
+	_mf_move_button.position = anchor + Vector2(-move_size.x - MOVE_FIRE_MARGIN, -move_size.y - MOVE_FIRE_MARGIN)
+	_mf_fire_button.position = anchor + Vector2(MOVE_FIRE_MARGIN, -fire_size.y - MOVE_FIRE_MARGIN)
+	_mf_move_button.show()
+	_mf_fire_button.show()
+	var index: int = await _mf_chosen
+	_mf_move_button.hide()
+	_mf_fire_button.hide()
+	return index
+
+func _build_move_or_fire_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_mf_move_button = Button.new()
+	_mf_move_button.text = "移動"
+	_mf_move_button.custom_minimum_size = Vector2(96, 40)
+	_mf_move_button.pressed.connect(_on_mf_pressed.bind(0))
+	layer.add_child(_mf_move_button)
+	_mf_fire_button = Button.new()
+	_mf_fire_button.text = "射撃"
+	_mf_fire_button.custom_minimum_size = Vector2(96, 40)
+	_mf_fire_button.pressed.connect(_on_mf_pressed.bind(1))
+	layer.add_child(_mf_fire_button)
+	_mf_move_button.hide()
+	_mf_fire_button.hide()
+
+func _on_mf_pressed(index: int) -> void:
+	_mf_chosen.emit(index)
+
+## マスの画面上の座標（画面の裏側なら (-1, -1)）
+func _cell_screen_position(grid_pos: Vector2i) -> Vector2:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector2(-1.0, -1.0)
+	var world: Vector3 = get_world_position_of(grid_pos)
+	if cam.is_position_behind(world):
+		return Vector2(-1.0, -1.0)
+	return cam.unproject_position(world)
+
+func _on_choice_pressed(index: int) -> void:
+	_choice_made.emit(index)
+
+func _build_choice_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_choice_panel = PanelContainer.new()
+	_choice_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_choice_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_choice_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	layer.add_child(_choice_panel)
+	var vbox := VBoxContainer.new()
+	_choice_panel.add_child(vbox)
+	_choice_label = Label.new()
+	_choice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(_choice_label)
+	_choice_box = VBoxContainer.new()
+	vbox.add_child(_choice_box)
+	_choice_panel.hide()

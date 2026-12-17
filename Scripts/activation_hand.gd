@@ -57,9 +57,11 @@ func _rebuild() -> void:
 		hand_card.pivot_offset = Vector2(CARD_SIZE.x / 2.0, CARD_SIZE.y * 3.0)
 		hand_card.rotation_degrees = offset * FAN_ANGLE_STEP
 
-		var enabled: bool = card_manager.can_activate_card(player, card_id)
+		var enabled: bool = card_manager.can_activate_card(player, card_id) and game_main_script.can_act_locally()
 		hand_card.setup(card_manager.get_card_view_data(card_id), enabled)
 		hand_card.clicked.connect(_on_card_clicked.bind(card_id))
 
 func _on_card_clicked(card_id: String) -> void:
-	card_manager.activate_card(game_main_script.get_current_turn_player(), card_id)
+	if not game_main_script.can_act_locally():
+		return
+	game_main_script.submit("activate", [game_main_script.get_current_turn_player(), card_id])

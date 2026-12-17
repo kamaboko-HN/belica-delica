@@ -10,6 +10,9 @@ const CARD_VIEW_SCENE = preload("res://Scenes/card_view.tscn")
 const CARD_SIZE := Vector2(630, 880)
 const CHOICE_SCALE := 0.4   # 獲得パネルのカード (252x352)
 const MAX_CHOICE_COLUMNS := 4 # 獲得パネルで横に並べる最大枚数
+const PANEL_MAX_WIDTH_RATIO := 0.9 # 獲得パネルの最大横幅（画面幅に対する割合）
+const PANEL_MAX_HEIGHT_RATIO := 0.85 # 獲得パネルの最大高さ（画面高さに対する割合）
+const PANEL_RESERVED_HEIGHT := 140.0 # 見出し・閉じるボタン・余白の高さ（スクロール領域から除く）
 # CP 表示の背景に敷くチームカラーの透かし（半透明）。色は仮。モデルの色に合わせて変更する
 const TEAM_WATERMARK_COLORS := {
 	"player1": Color(0.27, 0.42, 0.65, 0.85),
@@ -20,11 +23,13 @@ const TEAM_WATERMARK_COLORS := {
 var cp_label: Label
 var card_panel: PanelContainer
 var card_list: GridContainer
+var card_scroll: ScrollContainer
 var header_label: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # 自身は盤面のクリックを邪魔しない
 	_build_ui()
+	get_viewport().size_changed.connect(_fit_card_scroll)
 
 	card_manager.available_cards_changed.connect(_on_available_cards_changed)
 	game_main_script.game_won.connect(_on_game_won)
@@ -68,10 +73,16 @@ func _build_ui() -> void:
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(header)
 
+	# カード一覧は縦横にスクロールできる。表示の大きさは画面サイズを超えないように制限する
+	card_scroll = ScrollContainer.new()
+	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	vbox.add_child(card_scroll)
+
 	card_list = GridContainer.new()
 	card_list.add_theme_constant_override("h_separation", 16)
 	card_list.add_theme_constant_override("v_separation", 16)
-	vbox.add_child(card_list)
+	card_scroll.add_child(card_list)
 
 	var close_button = Button.new()
 	close_button.text = "閉じる"
@@ -119,6 +130,16 @@ func _rebuild_card_list(card_ids: Array[String]) -> void:
 	card_list.columns = clampi(card_ids.size(), 1, MAX_CHOICE_COLUMNS)
 	for card_id in card_ids:
 		card_list.add_child(_create_card_button(card_id, CHOICE_SCALE, _on_card_chosen.bind(card_id)))
+	call_deferred("_fit_card_scroll")
+
+## 獲得パネルのスクロール領域を、カード一覧の大きさと画面サイズの両方から決める（画面を超える分はスクロール）
+func _fit_card_scroll() -> void:
+	var screen := get_viewport_rect().size
+	var content := card_list.get_combined_minimum_size()
+	card_scroll.custom_minimum_size = Vector2(
+		minf(content.x, screen.x * PANEL_MAX_WIDTH_RATIO),
+		minf(content.y, screen.y * PANEL_MAX_HEIGHT_RATIO - PANEL_RESERVED_HEIGHT)
+	)
 
 ######################################
 ## シグナル処理						##
@@ -134,6 +155,9 @@ func _on_available_cards_changed(_player: String, card_ids: Array[String]) -> vo
 
 ## 獲得ボタン: 今ターンに獲得できるカードを一覧で表示する
 func _on_acquire_button_pressed() -> void:
+	# 相手の手番（オンライン）や解決中は、獲得の一覧を開かない
+	if not game_main_script.can_act_locally():
+		return
 	var ids: Array[String] = card_manager.available_cards
 	if ids.is_empty():
 		header_label.text = "今は獲得できるカードがありません（CP・陣形・段の開放を確認）"
@@ -143,7 +167,9 @@ func _on_acquire_button_pressed() -> void:
 	card_panel.show()
 
 func _on_card_chosen(card_id: String) -> void:
-	card_manager.acquire_card(game_main_script.get_current_turn_player(), card_id)
+	if not game_main_script.can_act_locally():
+		return
+	game_main_script.submit("acquire", [game_main_script.get_current_turn_player(), card_id])
 	card_panel.hide()
 
 ## ターンが変わったら残りCPの表示を更新する
@@ -152,11 +178,12 @@ func _on_turn_changed(_player: String) -> void:
 
 ## ターンプレイヤーの残りCP を表示する
 func _refresh_cp_label() -> void:
-	var player: String = game_main_script.get_current_turn_player()
+	# オンラインでは自分の陣営のCPに固定する（手番に関係なく）
+	var player: String = game_main_script.get_viewer_team()
 	var point: int = game_main_script.unit_controll_point.get(player, 0)
 	cp_label.text = "残りCP: %d" % point
 
-	# 背景にターンプレイヤーのチームカラーの透かしを敷く（文字が読めるよう余白を付ける）
+	# 背景に表示する陣営のチームカラーの透かしを敷く（文字が読めるよう余白を付ける）
 	var watermark := StyleBoxFlat.new()
 	watermark.bg_color = TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))
 	watermark.set_corner_radius_all(6)

@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 	# --------------------------------------------------
 	# 1. WASD (インプットマップ) による水平移動
 	# --------------------------------------------------
-	if player == game_main_script.get_current_turn_player():
+	if player == game_main_script.get_viewer_team():
 		var input_dir = Vector3.ZERO
 	
 		if Input.is_action_pressed("MoveCameraToFront"):
@@ -69,7 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# --------------------------------------------------
 	# 2. マウスホイール (インプットマップ) によるZoom
 	# --------------------------------------------------
-	if player == game_main_script.get_current_turn_player():
+	if player == game_main_script.get_viewer_team():
 		if event.is_action_pressed("CameraZoomIn"):
 			zoom(-zoom_speed)
 		elif event.is_action_pressed("CameraZoomOut"):

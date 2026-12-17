@@ -24,6 +24,14 @@ enum FormationCell {
 	ENEMIES_ARTILLERY, # 敵砲兵
 }
 
+# 陣形の駒の向き（陣営から見た前後左右）※保存データは番号で記録されるため、並び順を変えず末尾に追加すること
+enum Facing {
+	FRONT, # 前
+	BACK,  # 後
+	LEFT,  # 左
+	RIGHT, # 右
+}
+
 # 値が変わるたびに emit_changed() し、エディタ上の CardView のプレビューを更新する
 @export var card_id: String = "":
 	set(value):
@@ -69,6 +77,12 @@ enum FormationCell {
 		effects = value
 		emit_changed()
 
+## 陣形の各マスの駒の向き（formation と同じ並び）。向きを使うマス（味方・敵）だけ参照する。未設定は FRONT
+@export var formation_facing: Array[Facing] = []:
+	set(value):
+		formation_facing = value
+		emit_changed()
+
 ## 陣形を 3x3 の文字列配列（"AlliesInfantry" など）に変換。陣形なしの場合は空配列
 func get_formation_tokens() -> Array:
 	var tokens: Array = []
@@ -79,7 +93,12 @@ func get_formation_tokens() -> Array:
 		for col in range(3):
 			var index = row * 3 + col
 			var cell: FormationCell = formation[index] if index < formation.size() else FormationCell.NULL
-			row_tokens.append(formation_cell_to_token(cell))
+			var token := formation_cell_to_token(cell)
+			# 味方・敵のマスには向きを付ける（null と empty は向きに関係なし）
+			if cell != FormationCell.NULL and cell != FormationCell.EMPTY:
+				var facing: Facing = formation_facing[index] if index < formation_facing.size() else Facing.FRONT
+				token += ":" + facing_to_token(facing)
+			row_tokens.append(token)
 		tokens.append(row_tokens)
 	return tokens
 
@@ -89,6 +108,13 @@ static func token_to_formation_cell(token: String) -> FormationCell:
 		if formation_cell_to_token(cell) == token:
 			return cell
 	return FormationCell.NULL
+
+static func facing_to_token(facing: Facing) -> String:
+	match facing:
+		Facing.BACK: return "Back"
+		Facing.LEFT: return "Left"
+		Facing.RIGHT: return "Right"
+	return "Front"
 
 static func formation_cell_to_token(cell: FormationCell) -> String:
 	match cell:
