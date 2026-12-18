@@ -257,9 +257,17 @@ signal unit_selected(unit: Node, valid_move_positions: Array[Vector2i], valid_fi
 func set_select_unit(unit: Node3D) -> void:
 	selected_unit = unit
 	
-	var valid_move_positions: Array[Vector2i] = get_selected_unit_valid_move_positions()
+	var valid_move_positions: Array[Vector2i] = _exclude_targeted_by_team(get_selected_unit_valid_move_positions(), unit)
 	var valid_fire_positions: Array[Vector2i] = get_selected_unit_valid_fire_positions()
 	unit_selected.emit(unit, valid_move_positions, valid_fire_positions, get_selected_unit_attackable_with_move())
+
+## 同じ陣営が既に移動先に登録したマスは、後から選んだ駒の移動可能マスから外す
+func _exclude_targeted_by_team(positions: Array[Vector2i], unit: Node) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for pos in positions:
+		if not action_queue.is_cell_targeted(pos, unit.team):
+			result.append(pos)
+	return result
 
 func get_selected_unit() -> Node3D:
 	return	selected_unit
