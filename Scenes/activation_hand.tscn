@@ -28,3 +28,9 @@ offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
+
+[node name="ConfirmDialog" type="ConfirmationDialog" parent="."]
+title = "カードの使用確認"
+ok_button_text = "使用する"
+cancel_button_text = "やめる"
+dialog_text = "カードを使用しますか？"
