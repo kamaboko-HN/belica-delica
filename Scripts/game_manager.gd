@@ -63,6 +63,7 @@ func _on_session_ready() -> void:
 func start_match(trees: Dictionary) -> void:
 	selected_trees = trees.duplicate()
 	match_started = true
+	card_manager.grant_starting_cards()
 	_set_waiting_turn_end(true) # ターン終了はボタンでのみ行う（CP による自動終了は無い）
 	card_manager.refresh_available_cards()
 	get_tree().paused = false

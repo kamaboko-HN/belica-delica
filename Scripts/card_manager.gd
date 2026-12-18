@@ -251,6 +251,17 @@ func acquire_card(player: String, card_id: String) -> void:
 	card_acquired.emit(player, card_id)
 	refresh_available_cards()
 
+## 対局開始時に、選んだツリーの starts_acquired カードを取得済みにする（CP は使わず、効果は最初から有効）
+func grant_starting_cards() -> void:
+	for player in ["player1", "player2"]:
+		var tree_id: String = game_main_script.selected_trees.get(player, "")
+		for key in tree_card_ids.get(tree_id, []):
+			var card_id: String = card_id_by_key.get(key, "")
+			if card_id == "" or not cards[card_id].starts_acquired or has_acquired(player, card_id):
+				continue
+			acquired_cards[player][card_id] = {"turn": 0}
+			apply_card_effects(player, card_id)
+
 ## プレイヤーが所持しているカードIDの一覧
 func get_owned_cards(player: String) -> Array[String]:
 	var owned: Array[String] = []

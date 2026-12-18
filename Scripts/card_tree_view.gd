@@ -72,6 +72,10 @@ func _ready() -> void:
 				var glow := slot.find_child("Glow", false, false) as CardSlotGlow
 				if glow and halves.size() == 2:
 					glow.set_colors(halves[0], halves[1])
+			# カードが無い枠は空欄のまま残す（I〜III は2枠、Last は1枠）
+			var expected := 1 if str(tier.get("level", "")) == "Last" else 2
+			for _blank in range(maxi(0, expected - tier.get("cards", []).size())):
+				tier_node.add_child(slot_scene.instantiate())
 
 ## スロットにカードの見た目を入れる
 func _fill_slot(slot: Node, tree_card_id: String) -> void:

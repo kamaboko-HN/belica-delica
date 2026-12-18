@@ -2,7 +2,7 @@
   "Basic_Unit_Settings": {
 	"Infantry": {
 	  "move_vectors": {
-		"Basic": [{"x": 0, "z": 1}]
+		"Basic": [{"x": 0, "z": 1}, {"x": 0, "z": -1}]
 	  },
 	  "destroyable_side": ["right", "left", "behind"],
 	  "firing_coordinates":{},

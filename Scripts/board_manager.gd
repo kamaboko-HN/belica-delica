@@ -402,8 +402,8 @@ func evaluate_enemy_contact(selected_unit: Node, target_unit: Node, attack_with_
 	# 攻撃を受ける面が、敵ユニット設定の撃破可能な面 (destroyable_side) に含まれていれば撃破
 	var hit_side = get_hit_side(target_unit, selected_unit.grid_pos)
 	var destroyable_sides: Array = units_parent.get_unit_data(target_unit).get("destroyable_side", []).duplicate()
-	# 近接射撃: 自軍の砲兵は、正面からの歩兵に撃破されない
-	if selected_unit.type == "Infantry" and target_unit.type == "Artillery" and units_parent.get_unit_data(target_unit).get("immune_frontal_infantry", false):
+	# 近接射撃: 自軍の砲兵は、正面からの歩兵・騎兵に撃破されない
+	if selected_unit.type in ["Infantry", "Cavalry"] and target_unit.type == "Artillery" and units_parent.get_unit_data(target_unit).get("immune_frontal_infantry", false):
 		destroyable_sides.erase("front")
 	# 鉄騎兵の正面突破: 自軍の騎兵は、敵の騎兵を正面からでも撃破できる
 	if selected_unit.type == "Cavalry" and target_unit.type == "Cavalry" and units_parent.get_unit_data(selected_unit).get("destroy_front_cavalry", false):

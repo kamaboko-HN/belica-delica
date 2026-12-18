@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_card")
 card_id = "Full_Charge"
+target_unit = "Cavalry"
 title = "全力突撃"
 description = "無限に直進できる。"
 formation = Array[int]([4, 4, 4, 4, 4, 4, 0, 0, 0])

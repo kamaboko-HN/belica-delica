@@ -78,6 +78,8 @@ enum Facing {
 		emit_changed()
 
 ## 陣形の各マスの駒の向き（formation と同じ並び）。向きを使うマス（味方・敵）だけ参照する。未設定は FRONT
+@export var starts_acquired: bool = false # 対局開始時から取得済みにする（CP を使わない）
+
 @export var formation_facing: Array[Facing] = []:
 	set(value):
 		formation_facing = value

@@ -14,8 +14,7 @@
 		{
 		  "level": "II",
 		  "cards": [
-			{ "id": "column_march", "formation_status": "confirmed", "get_cp_cost": 1 },
-			{ "id": "quick_about_face", "formation_status": "confirmed", "get_cp_cost": 1 }
+			{ "id": "column_march", "formation_status": "confirmed", "get_cp_cost": 1 }
 		  ]
 		},
 		{
@@ -46,14 +45,14 @@
 		{
 		  "level": "II",
 		  "cards": [
-			{ "id": "curved_fire", "formation_status": "confirmed", "get_cp_cost": 1 },
+			{ "id": "canister_shot", "formation_status": "confirmed", "get_cp_cost": 1 },
 			{ "id": "close_range_fire", "formation_status": "provisional", "get_cp_cost": 1 }
 		  ]
 		},
 		{
 		  "level": "III",
 		  "cards": [
-			{ "id": "canister_shot", "formation_status": "confirmed", "get_cp_cost": 1 },
+			{ "id": "curved_fire", "formation_status": "confirmed", "get_cp_cost": 1 },
 			{ "id": "horse_artillery", "formation_status": "confirmed", "get_cp_cost": 1 }
 		  ]
 		},
@@ -71,28 +70,28 @@
 		{
 		  "level": "I",
 		  "cards": [
-			{ "id": "wing_encirclement", "formation_status": "confirmed", "get_cp_cost": 1 },
-			{ "id": "rapid_turn", "formation_status": "provisional", "get_cp_cost": 1 }
+			{ "id": "long_charge", "formation_status": "confirmed", "get_cp_cost": 1 },
+			{ "id": "pursuit", "formation_status": "confirmed", "get_cp_cost": 1 }
 		  ]
 		},
 		{
 		  "level": "II",
 		  "cards": [
-			{ "id": "long_charge", "formation_status": "confirmed", "get_cp_cost": 1 },
-			{ "id": "pursuit", "formation_status": "confirmed", "get_cp_cost": 1 }
+			{ "id": "wing_encirclement", "formation_status": "confirmed", "get_cp_cost": 1 },
+			{ "id": "evasive_maneuver", "formation_status": "confirmed", "get_cp_cost": 1 }
 		  ]
 		},
 		{
 		  "level": "III",
 		  "cards": [
 			{ "id": "iron_cavalry_breakthrough", "formation_status": "confirmed", "get_cp_cost": 1 },
-			{ "id": "evasive_maneuver", "formation_status": "confirmed", "get_cp_cost": 1 }
+			{ "id": "full_charge", "formation_status": "confirmed", "get_cp_cost": 1 }
 		  ]
 		},
 		{
 		  "level": "Last",
 		  "cards": [
-			{ "id": "full_charge", "formation_status": "confirmed", "get_cp_cost": 1 }
+			{ "id": "rapid_turn", "formation_status": "provisional", "get_cp_cost": 1 }
 		  ]
 		}
 	  ]
