@@ -16,6 +16,8 @@ const CARD_ZOOM_SCENE := preload("res://Scenes/card_zoom.tscn")
 
 const LOCKED_TINT := Color(0.4, 0.4, 0.4, 1.0) # 開いていない段のカードの色
 const GLOW_COLOR := Color(1.0, 0.82, 0.3, 0.9) # 選んだツリーの枠を光らせる色
+const FRAME_GLOW_SIZE := 16 # ツリーの枠の光の大きさ
+const TEAM_GLOW_COLORS := {"player1": Color(0.27, 0.42, 0.65, 1.0), "player2": Color(0.65, 0.33, 0.27, 1.0)}
 
 ## 選択モードで、ツリーの枠がクリックされた（候補にしたツリーID）
 signal tree_chosen(tree_id: String)
@@ -65,6 +67,11 @@ func _ready() -> void:
 				_fill_slot(slot, card_id)
 				# 開いていない段のカードは暗く表示する（ターンプレイヤーの基準）
 				slot.modulate = Color.WHITE if _is_unlocked(card_id) else LOCKED_TINT
+				# 獲得済みのカードは、取得したプレイヤーの色で光らせる（上半分P1・下半分P2）
+				var halves := _acquired_halves(card_id)
+				var glow := slot.find_child("Glow", false, false) as CardSlotGlow
+				if glow and halves.size() == 2:
+					glow.set_colors(halves[0], halves[1])
 
 ## スロットにカードの見た目を入れる
 func _fill_slot(slot: Node, tree_card_id: String) -> void:
@@ -110,16 +117,37 @@ func set_candidate(tree_id: String) -> void:
 			frame.remove_theme_stylebox_override("panel")
 
 ## 枠を外向きに光らせるスタイル（背景は枠の今の見た目を引き継ぐ）
-func _glow_style(frame: PanelContainer) -> StyleBoxFlat:
+func _glow_style(frame: PanelContainer, glow_size: int = FRAME_GLOW_SIZE, glow_color: Color = GLOW_COLOR) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	var base := frame.get_theme_stylebox("panel")
 	style.bg_color = (base as StyleBoxFlat).bg_color if base is StyleBoxFlat else Color(0.12, 0.12, 0.14, 0.9)
 	style.set_corner_radius_all(8)
 	style.set_border_width_all(3)
-	style.border_color = GLOW_COLOR
-	style.shadow_color = GLOW_COLOR
-	style.shadow_size = 16
+	style.border_color = glow_color
+	style.shadow_color = glow_color
+	style.shadow_size = glow_size
 	return style
+
+## 獲得済みカードの光の色（上半分・下半分）。取得していなければ空の配列
+## 片方だけが取得した場合は、上下とも取得したプレイヤーの色。両方が取得した場合は上がP1、下がP2
+func _acquired_halves(card_id: String) -> Array[Color]:
+	var result: Array[Color] = []
+	if card_manager == null or game_main == null or not game_main.match_started:
+		return result
+	var real_id: String = card_manager.card_id_by_key.get(card_id.to_lower(), "")
+	if real_id == "":
+		return result
+	var owners: Array[String] = []
+	for player in ["player1", "player2"]:
+		if card_manager.has_acquired(player, real_id):
+			owners.append(player)
+	if owners.size() == 1:
+		result.append(TEAM_GLOW_COLORS[owners[0]])
+		result.append(TEAM_GLOW_COLORS[owners[0]])
+	elif owners.size() == 2:
+		result.append(TEAM_GLOW_COLORS["player1"])
+		result.append(TEAM_GLOW_COLORS["player2"])
+	return result
 
 ## ターンプレイヤーが、このカードを獲得できる段まで開いているか
 func _is_unlocked(card_id: String) -> bool:

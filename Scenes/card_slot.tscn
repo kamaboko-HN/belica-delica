@@ -1,4 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/card_slot_glow.gd" id="2_glow"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot"]
 bg_color = Color(0.2, 0.17, 0.14, 1)
@@ -19,6 +21,11 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
 [node name="Holder" type="Control" parent="."]
 custom_minimum_size = Vector2(119.7, 167.2)
 layout_mode = 2
+
+[node name="Glow" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_glow")
 
 [node name="ClickArea" type="Button" parent="."]
 layout_mode = 2
