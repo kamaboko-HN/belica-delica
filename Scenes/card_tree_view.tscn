@@ -3,6 +3,54 @@
 [ext_resource type="Script" uid="uid://jss8gmd2s3ya" path="res://Scripts/card_tree_view.gd" id="1_treeview"]
 [ext_resource type="PackedScene" path="res://Scenes/card_slot.tscn" id="2_slot"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_box"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.12, 0.1, 0.09, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.45, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_title"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.08, 0.07, 0.06, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.7, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_desc"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.08, 0.07, 0.06, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.33, 0.24, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
 content_margin_left = 12.0
 content_margin_top = 12.0
@@ -50,195 +98,300 @@ theme_override_constants/margin_top = 56
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 24
 
-[node name="Scroll" type="ScrollContainer" parent="Margin" unique_id=202928820]
+[node name="Body" type="VBoxContainer" parent="Margin" unique_id=423623671]
 layout_mode = 2
-size_flags_horizontal = 3
 size_flags_vertical = 3
+theme_override_constants/separation = 12
 
-[node name="Trees" type="HBoxContainer" parent="Margin/Scroll" unique_id=1595851652]
+[node name="Trees" type="HBoxContainer" parent="Margin/Body" unique_id=263248859]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 24
 
-[node name="RococoTree" type="PanelContainer" parent="Margin/Scroll/Trees" unique_id=270078451]
+[node name="RococoBox" type="PanelContainer" parent="Margin/Body/Trees" unique_id=278264615]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_box")
+
+[node name="RococoColumn" type="VBoxContainer" parent="Margin/Body/Trees/RococoBox" unique_id=867940976]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="RococoTitlePanel" type="PanelContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn" unique_id=339141506]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_title")
+
+[node name="RococoTitle" type="Label" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoTitlePanel" unique_id=394621214]
+layout_mode = 2
+text = "ロココ"
+horizontal_alignment = 1
+
+[node name="RococoDescription" type="PanelContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn" unique_id=959181382]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_desc")
+
+[node name="RococoDescriptionText" type="Label" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoDescription" unique_id=261854931]
+layout_mode = 2
+text = "軽やかで繊細なロココ画、貴族社会の象徴。
+それは、鮮やかかつ古風な戦列歩兵として
+描き出される。歩兵に特化したツリー。"
+horizontal_alignment = 1
+
+[node name="RococoScroll" type="ScrollContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn" unique_id=342593621]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="RococoTree" type="PanelContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll" unique_id=270078451]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
 
-[node name="Column" type="VBoxContainer" parent="Margin/Scroll/Trees/RococoTree" unique_id=1793016147]
+[node name="Column" type="VBoxContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree" unique_id=1793016147]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1900820042]
-layout_mode = 2
-text = "ロココ・ツリー"
-horizontal_alignment = 1
-
-[node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1303956424]
+[node name="TierI" type="HBoxContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column" unique_id=1303956424]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierI" unique_id=240875583]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column/TierI" unique_id=240875583]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "I"
 horizontal_alignment = 1
 
-[node name="TierII" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1890636448]
+[node name="TierII" type="HBoxContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column" unique_id=1890636448]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierII" unique_id=610720104]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column/TierII" unique_id=610720104]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "II"
 horizontal_alignment = 1
 
-[node name="TierIII" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=143490338]
+[node name="TierIII" type="HBoxContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column" unique_id=143490338]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierIII" unique_id=1071984748]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column/TierIII" unique_id=1071984748]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "III"
 horizontal_alignment = 1
 
-[node name="TierLast" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1281052750]
+[node name="TierLast" type="HBoxContainer" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column" unique_id=1281052750]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RococoTree/Column/TierLast" unique_id=858867089]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RococoBox/RococoColumn/RococoScroll/RococoTree/Column/TierLast" unique_id=858867089]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "Extra"
 horizontal_alignment = 1
 
-[node name="NeoclassicalTree" type="PanelContainer" parent="Margin/Scroll/Trees" unique_id=1889579539]
+[node name="NeoclassicalBox" type="PanelContainer" parent="Margin/Body/Trees" unique_id=167116853]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_box")
+
+[node name="NeoclassicalColumn" type="VBoxContainer" parent="Margin/Body/Trees/NeoclassicalBox" unique_id=762805823]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="NeoclassicalTitlePanel" type="PanelContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn" unique_id=857623666]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_title")
+
+[node name="NeoclassicalTitle" type="Label" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalTitlePanel" unique_id=758544054]
+layout_mode = 2
+text = "新古典"
+horizontal_alignment = 1
+
+[node name="NeoclassicalDescription" type="PanelContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn" unique_id=722913438]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_desc")
+
+[node name="NeoclassicalDescriptionText" type="Label" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalDescription" unique_id=543775233]
+layout_mode = 2
+text = "絵画において秩序を重んじる新古典主義
+は砲兵という新たな時代の轟音とともに
+幕をあける。砲兵に特化したツリー。"
+horizontal_alignment = 1
+
+[node name="NeoclassicalScroll" type="ScrollContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn" unique_id=837193574]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="NeoclassicalTree" type="PanelContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll" unique_id=1889579539]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
 
-[node name="Column" type="VBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree" unique_id=663286137]
+[node name="Column" type="VBoxContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree" unique_id=663286137]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=312288333]
-layout_mode = 2
-text = "新古典・ツリー"
-horizontal_alignment = 1
-
-[node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=673741612]
+[node name="TierI" type="HBoxContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column" unique_id=673741612]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierI" unique_id=1281479460]
+[node name="Level" type="Label" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column/TierI" unique_id=1281479460]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "I"
 horizontal_alignment = 1
 
-[node name="TierII" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=1526064324]
+[node name="TierII" type="HBoxContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column" unique_id=1526064324]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierII" unique_id=31112885]
+[node name="Level" type="Label" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column/TierII" unique_id=31112885]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "II"
 horizontal_alignment = 1
 
-[node name="TierIII" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=51945493]
+[node name="TierIII" type="HBoxContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column" unique_id=51945493]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierIII" unique_id=1569648533]
+[node name="Level" type="Label" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column/TierIII" unique_id=1569648533]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "III"
 horizontal_alignment = 1
 
-[node name="TierLast" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=1408643249]
+[node name="TierLast" type="HBoxContainer" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column" unique_id=1408643249]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/NeoclassicalTree/Column/TierLast" unique_id=1263653495]
+[node name="Level" type="Label" parent="Margin/Body/Trees/NeoclassicalBox/NeoclassicalColumn/NeoclassicalScroll/NeoclassicalTree/Column/TierLast" unique_id=1263653495]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "Extra"
 horizontal_alignment = 1
 
-[node name="RomanticTree" type="PanelContainer" parent="Margin/Scroll/Trees" unique_id=252229924]
+[node name="RomanticBox" type="PanelContainer" parent="Margin/Body/Trees" unique_id=548709355]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_box")
+
+[node name="RomanticColumn" type="VBoxContainer" parent="Margin/Body/Trees/RomanticBox" unique_id=155250788]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="RomanticTitlePanel" type="PanelContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn" unique_id=352682728]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_title")
+
+[node name="RomanticTitle" type="Label" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticTitlePanel" unique_id=310149961]
+layout_mode = 2
+text = "ロマン"
+horizontal_alignment = 1
+
+[node name="RomanticDescription" type="PanelContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn" unique_id=877700640]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_desc")
+
+[node name="RomanticDescriptionText" type="Label" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticDescription" unique_id=766721852]
+layout_mode = 2
+text = "荒々しく力強いその筆跡は新古典の反動。
+うねる筆致ような戦場にドラマを与える。
+騎兵に特化したツリー。"
+horizontal_alignment = 1
+
+[node name="RomanticScroll" type="ScrollContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn" unique_id=179756605]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="RomanticTree" type="PanelContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll" unique_id=252229924]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
 
-[node name="Column" type="VBoxContainer" parent="Margin/Scroll/Trees/RomanticTree" unique_id=1179189116]
+[node name="Column" type="VBoxContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree" unique_id=1179189116]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=704601967]
-layout_mode = 2
-text = "ロマン・ツリー"
-horizontal_alignment = 1
-
-[node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=1509497474]
+[node name="TierI" type="HBoxContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column" unique_id=1509497474]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierI" unique_id=280479981]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column/TierI" unique_id=280479981]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "I"
 horizontal_alignment = 1
 
-[node name="TierII" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=1939385059]
+[node name="TierII" type="HBoxContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column" unique_id=1939385059]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierII" unique_id=1768873182]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column/TierII" unique_id=1768873182]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "II"
 horizontal_alignment = 1
 
-[node name="TierIII" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=1893867029]
+[node name="TierIII" type="HBoxContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column" unique_id=1893867029]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierIII" unique_id=834172283]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column/TierIII" unique_id=834172283]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "III"
 horizontal_alignment = 1
 
-[node name="TierLast" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=802275741]
+[node name="TierLast" type="HBoxContainer" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column" unique_id=802275741]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Level" type="Label" parent="Margin/Scroll/Trees/RomanticTree/Column/TierLast" unique_id=604156840]
+[node name="Level" type="Label" parent="Margin/Body/Trees/RomanticBox/RomanticColumn/RomanticScroll/RomanticTree/Column/TierLast" unique_id=604156840]
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 text = "Extra"
 horizontal_alignment = 1
 
-[node name="SelectionPrompt" type="Label" parent="."]
+[node name="SelectionPrompt" type="Label" parent="." unique_id=88493752]
 visible = false
 layout_mode = 1
 anchors_preset = 5

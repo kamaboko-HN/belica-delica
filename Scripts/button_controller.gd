@@ -7,6 +7,8 @@ extends Control
 @export var change_player_button:Button
 @export var rotate_left_button:Button
 @export var rotate_right_button:Button
+@export var debug_remove_button:Button
+@export var debug_all_acquirable_button:Button
 
 @export_category("Labels")
 @export var remaining_count_label:Label
@@ -41,8 +43,11 @@ func _ready() -> void:
 
 	# デバッグビルド（エディタからの実行）でのみデバッグ用ボタンを表示
 	if OS.is_debug_build():
-		_create_debug_remove_button()
-		_create_debug_all_acquirable_button()
+		debug_remove_button.pressed.connect(_on_debug_remove_button_pressed)
+		debug_all_acquirable_button.toggled.connect(_on_debug_all_acquirable_toggled)
+	else:
+		debug_remove_button.hide()
+		debug_all_acquirable_button.hide()
 
 	# オンライン対戦では、手番の切り替え・デバッグ用の操作（相手と同期しない）を出さない
 	game_main_script.match_begun.connect(_on_match_begun)
@@ -132,15 +137,6 @@ func _show_center_message(message: String) -> void:
 ## デバッグ用						##
 ######################################
 
-## 最後にクリックした駒を削除するボタンを画面右上に作成
-func _create_debug_remove_button() -> void:
-	var button = Button.new()
-	button.text = "[DEBUG] 駒を削除"
-	add_child(button)
-	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	button.pressed.connect(_on_debug_remove_button_pressed)
-
 ## 陣営を問わず最後にクリックした駒を盤面から削除（残存兵数・勝利条件のチェックも走る）
 func _on_debug_remove_button_pressed() -> void:
 	var unit = unit_controller.last_clicked_unit
@@ -155,22 +151,9 @@ func _on_debug_remove_button_pressed() -> void:
 	unit_controller.last_clicked_unit = null
 	game_main_script.board_manager.destroy_unit(unit)
 
-## 全カードを獲得可能にする切り替えボタンを、駒削除ボタンの下（右上）に作成
-func _create_debug_all_acquirable_button() -> void:
-	var button = Button.new()
-	button.toggle_mode = true
-	button.text = "[DEBUG] 全カード獲得可能: OFF"
-	add_child(button)
-	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	# 駒削除ボタンと「プレイヤー交代」ボタン（右上 y=40〜71）の下に置く
-	button.offset_top += 80.0
-	button.offset_bottom += 80.0
-	button.toggled.connect(_on_debug_all_acquirable_toggled.bind(button))
-
 ## 切り替えに合わせて、獲得判定の全開放モードを変える
-func _on_debug_all_acquirable_toggled(enabled: bool, button: Button) -> void:
-	button.text = "[DEBUG] 全カード獲得可能: " + ("ON" if enabled else "OFF")
+func _on_debug_all_acquirable_toggled(enabled: bool) -> void:
+	debug_all_acquirable_button.text = "[DEBUG] 全カード獲得可能: " + ("ON" if enabled else "OFF")
 	var card_manager := get_tree().get_first_node_in_group("card_manager") as CardManager
 	if card_manager != null:
 		card_manager.set_debug_all_acquirable(enabled)

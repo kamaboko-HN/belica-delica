@@ -8,7 +8,7 @@ card_id = "Rapid_Turn"
 title = "急速回転"
 description = "1CPで発動。このターン、移動した騎兵は移動後に0CPで回転できる（回数無制限）。"
 usage = 2
-formation = Array[int]([4, 1, 0, 1, 4, 0, 0, 0, 0])
+formation = Array[int]([4, 1, 4, 1, 4, 1, 4, 1, 1])
 effects = Array[Dictionary]([{
 "count": -1,
 "target_unit": "Cavalry",

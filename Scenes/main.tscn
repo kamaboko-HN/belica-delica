@@ -60,7 +60,7 @@ script = ExtResource("4_q28b7")
 script = ExtResource("5_leet3")
 grid_map = NodePath("../GridMap")
 units_parent = NodePath("../Units")
-initial_board_json = "res://Data/Boards/9x11_standard_board_setup.json"
+initial_board_json = "res://Data/Boards/11x17_standard_board_setup.json"
 unit_infantry = ExtResource("6_dmr4p")
 unit_cavalry = ExtResource("7_q28b7")
 unit_artillery = ExtResource("8_leet3")
@@ -83,7 +83,7 @@ unit_controller = NodePath("../Units")
 auto_translate_mode = 1
 follow_viewport_enabled = true
 
-[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button", "rotate_left_button", "rotate_right_button", "remaining_count_label", "unit_controller")]
+[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button", "rotate_left_button", "rotate_right_button", "debug_remove_button", "debug_all_acquirable_button", "remaining_count_label", "unit_controller")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -97,6 +97,8 @@ exit_button = NodePath("ExitButton")
 change_player_button = NodePath("ChangePlayerButton")
 rotate_left_button = NodePath("RotateLeftButton")
 rotate_right_button = NodePath("RotateRightButton")
+debug_remove_button = NodePath("DebugRemoveButton")
+debug_all_acquirable_button = NodePath("DebugAllAcquirableButton")
 remaining_count_label = NodePath("RemainingCountLabel")
 unit_controller = NodePath("../../Units")
 
@@ -112,6 +114,28 @@ grow_horizontal = 0
 offset_transform_enabled = true
 text = "[DEBUG] Change Player"
 script = SubResource("GDScript_wuto1")
+
+[node name="DebugRemoveButton" type="Button" parent="CanvasLayer/Control" unique_id=181595294]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_bottom = 31.0
+grow_horizontal = 0
+text = "[DEBUG] 駒を削除"
+
+[node name="DebugAllAcquirableButton" type="Button" parent="CanvasLayer/Control" unique_id=431765651]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 80.0
+offset_bottom = 111.0
+grow_horizontal = 0
+toggle_mode = true
+text = "[DEBUG] 全カード獲得可能: OFF"
 
 [node name="ExitButton" type="Button" parent="CanvasLayer/Control" unique_id=1073593501]
 layout_mode = 0
@@ -202,6 +226,36 @@ script = ExtResource("12_cardu")
 game_main_script = NodePath("../..")
 card_manager = NodePath("../../CardManager")
 
+[node name="CpRow" type="HBoxContainer" parent="CanvasLayer/CardUI" unique_id=931056098]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_right = 300.0
+grow_horizontal = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="CountLeft" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=664566582]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "プレイヤー1: 0"
+
+[node name="CpLabel" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=907387337]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "残りCP: 0"
+
+[node name="CountRight" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=224392490]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "プレイヤー2: 0"
+
 [node name="AcquireButton" type="Button" parent="CanvasLayer/CardUI" unique_id=328377263]
 layout_mode = 0
 offset_left = 16.0
@@ -215,6 +269,7 @@ game_main_script = NodePath("../..")
 card_manager = NodePath("../../CardManager")
 
 [node name="EndTurnButton" parent="CanvasLayer" unique_id=2059698348 node_paths=PackedStringArray("game_main_script") instance=ExtResource("16_endturn")]
+visible = true
 layout_mode = 3
 game_main_script = NodePath("../..")
 

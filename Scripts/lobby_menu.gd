@@ -13,9 +13,8 @@ var _panel: PanelContainer
 var _port_edit: LineEdit
 var _address_edit: LineEdit
 var _status: Label
-var _ip_row: HBoxContainer # ホストのIPアドレス（選択してコピーできる）
-var _ip_edit: LineEdit
-var _ip_text := ""
+var _ip_row: VBoxContainer # ホストのIPアドレス（ラベルの下に入力欄。選択してコピーできる）
+var _ip_lines: VBoxContainer # IPアドレスの行（左にラベル、右に選んでコピーできる読み取り専用の入力欄）
 var _menu_box: VBoxContainer
 var _cancel_button: Button
 var _finished := false # 対局の準備へ進んだか（二重に進まないように）
@@ -80,12 +79,11 @@ func _ready() -> void:
 	root.add_child(_status)
 
 	# IPアドレスは入力欄で表示し、マウスで選んで Ctrl+C でコピーできるようにする（入力はできないよう、変更されたら元に戻す）
-	_ip_row = HBoxContainer.new()
+	_ip_row = VBoxContainer.new()
 	_ip_row.add_child(_make_label("IPアドレス"))
-	_ip_edit = LineEdit.new()
-	_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ip_edit.text_changed.connect(_on_ip_text_changed)
-	_ip_row.add_child(_ip_edit)
+	_ip_lines = VBoxContainer.new()
+	_ip_lines.add_theme_constant_override("separation", 6)
+	_ip_row.add_child(_ip_lines)
 	_ip_row.hide()
 	root.add_child(_ip_row)
 
@@ -134,11 +132,19 @@ func _on_host_pressed() -> void:
 	if err != OK:
 		_status.text = "ホストを開始できませんでした（ポート %d / エラー %d）" % [port, err]
 		return
-	_status.text = "参加者を待っています\nポート: %d" % port
-	_ip_text = _local_addresses_text()
-	_ip_edit.text = _ip_text
-	_ip_row.show()
+	_status.text = "ポートを自動で開放しています…"
 	_show_waiting()
+	# 表示を先に更新してから、数秒かかる UPnP の処理を行う
+	await get_tree().process_frame
+	var mapping := NetworkSession.open_port_mapping(port)
+	var lines := _local_address_list()
+	if mapping["ok"]:
+		lines.push_front(["外部IP", mapping["address"]])
+		_status.text = "参加者を待っています\nポート %d を自動で開放しました" % port
+	else:
+		_status.text = "参加者を待っています\nポート %d（自動開放できませんでした：%s）" % [port, mapping["reason"]]
+	_show_ip_lines(lines)
+	_ip_row.show()
 
 func _on_join_pressed() -> void:
 	var address := _address_edit.text.strip_edges()
@@ -175,9 +181,6 @@ func _show_waiting() -> void:
 	_cancel_button.show()
 
 ## 入力欄の内容を変えられても、IPアドレスに戻す（コピーだけできるようにする）
-func _on_ip_text_changed(_new_text: String) -> void:
-	_ip_edit.text = _ip_text
-
 func _on_session_started() -> void:
 	_finish()
 
@@ -197,11 +200,41 @@ func _read_port() -> int:
 	var port := text.to_int()
 	return port if port >= 1024 and port <= 65535 else -1
 
-## このマシンのIPv4アドレス（ホストが参加者に伝える用）
-func _local_addresses_text() -> String:
-	var shown := ""
+## このマシンのIPv4アドレス（ホストが参加者に伝える用）。[ラベル, IP] の配列で返す
+func _local_address_list() -> Array:
+	var result: Array = []
 	for ip in IP.get_local_addresses():
 		if ip.contains(":") or ip.begins_with("127.") or ip.begins_with("169.254."):
 			continue
-		shown += ("" if shown == "" else ", ") + ip
-	return shown if shown != "" else "不明（ipconfig で確認）"
+		result.append([_address_label(ip), ip])
+	if result.is_empty():
+		result.append(["ローカル", "不明（ipconfig で確認）"])
+	return result
+
+## IPアドレスを「ラベル：」と入力欄の行で並べる（入力欄は読み取り専用。選んでコピーできる）
+func _show_ip_lines(lines: Array) -> void:
+	for child in _ip_lines.get_children():
+		child.queue_free()
+	for line in lines:
+		var row := HBoxContainer.new()
+		var label := _make_label("%s：" % line[0])
+		label.custom_minimum_size = Vector2(110, 0)
+		row.add_child(label)
+		var edit := LineEdit.new()
+		edit.text = line[1]
+		edit.editable = false
+		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(edit)
+		_ip_lines.add_child(row)
+
+## IPv4 アドレスの種類を、番号から推定する（確実ではない目安）
+func _address_label(ip: String) -> String:
+	if ip.begins_with("192.168.") or ip.begins_with("10."):
+		return "ローカル"
+	if ip.begins_with("172."):
+		var second := ip.split(".")[1].to_int()
+		if second >= 16 and second <= 31:
+			return "仮想・VPN"
+	if ip.begins_with("100."):
+		return "VPN"
+	return "その他"

@@ -8,5 +8,5 @@ card_id = "Full_Charge"
 target_unit = "Cavalry"
 title = "全力突撃"
 description = "無限に直進できる。"
-formation = Array[int]([4, 4, 4, 4, 4, 4, 0, 0, 0])
+formation = Array[int]([4, 4, 4, 0, 0, 0, 0, 0, 0])
 effects = Array[Dictionary]([{"type": "set_unit_flag", "target_unit": "Cavalry", "flag": "unlimited_straight", "value": true}])

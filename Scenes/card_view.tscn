@@ -114,11 +114,17 @@ offset_top = 55.0
 offset_right = 574.0
 offset_bottom = 823.0
 
-[node name="Header" type="HBoxContainer" parent="Frame/Contents" unique_id=1955620044]
+[node name="HeaderMargin" type="MarginContainer" parent="Frame/Contents"]
+layout_mode = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 5
+
+[node name="Header" type="HBoxContainer" parent="Frame/Contents/HeaderMargin" unique_id=1955620044]
 layout_mode = 2
 size_flags_vertical = 0
 
-[node name="TitleLabel" type="Label" parent="Frame/Contents/Header" unique_id=1957114009]
+[node name="TitleLabel" type="Label" parent="Frame/Contents/HeaderMargin/Header" unique_id=1957114009]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -127,7 +133,7 @@ theme_override_font_sizes/font_size = 40
 text = "軽歩兵隊の展開"
 text_overrun_behavior = 3
 
-[node name="RankLabel" type="Label" parent="Frame/Contents/Header" unique_id=1946242198]
+[node name="TierLabel" type="Label" parent="Frame/Contents/HeaderMargin/Header" unique_id=1946242198]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.77254903, 0.77254903, 0.8039216, 1)
@@ -199,33 +205,39 @@ texture = ExtResource("7_j67o0")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Body" type="HBoxContainer" parent="Frame/Contents" unique_id=1739555263]
+[node name="BodyMargin" type="MarginContainer" parent="Frame/Contents"]
+layout_mode = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 2
+
+[node name="Body" type="HBoxContainer" parent="Frame/Contents/BodyMargin" unique_id=1739555263]
 layout_mode = 2
 offset_transform_enabled = true
 theme_override_constants/separation = 20
 
-[node name="SideSpacer" type="Control" parent="Frame/Contents/Body" unique_id=323306940]
+[node name="SideSpacer" type="Control" parent="Frame/Contents/BodyMargin/Body" unique_id=323306940]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="FormationBox" type="VBoxContainer" parent="Frame/Contents/Body" unique_id=416908694]
+[node name="FormationBox" type="VBoxContainer" parent="Frame/Contents/BodyMargin/Body" unique_id=416908694]
 layout_mode = 2
 
-[node name="FormationCaption" type="Label" parent="Frame/Contents/Body/FormationBox" unique_id=718261699]
+[node name="FormationCaption" type="Label" parent="Frame/Contents/BodyMargin/Body/FormationBox" unique_id=718261699]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8627451, 0.8666667, 0.8666667, 1)
 theme_override_font_sizes/font_size = 18
 text = "陣形（上が前列）"
 horizontal_alignment = 1
 
-[node name="FormationGrid" type="GridContainer" parent="Frame/Contents/Body/FormationBox" unique_id=1165125401]
+[node name="FormationGrid" type="GridContainer" parent="Frame/Contents/BodyMargin/Body/FormationBox" unique_id=1165125401]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 columns = 3
 
-[node name="DescriptionLabel" type="Label" parent="Frame/Contents/Body" unique_id=233042771]
+[node name="DescriptionLabel" type="Label" parent="Frame/Contents/BodyMargin/Body" unique_id=233042771]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -235,7 +247,7 @@ theme_override_font_sizes/font_size = 26
 text = "自軍の歩兵は、直進1マスに加え「斜め前（左右1マス先）」へも移動できる。"
 autowrap_mode = 3
 
-[node name="SideSpacer2" type="Control" parent="Frame/Contents/Body" unique_id=740559018]
+[node name="SideSpacer2" type="Control" parent="Frame/Contents/BodyMargin/Body" unique_id=740559018]
 layout_mode = 2
 size_flags_vertical = 3
 

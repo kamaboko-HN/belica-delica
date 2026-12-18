@@ -7,7 +7,7 @@ script = ExtResource("1_card")
 card_id = "Pursuit"
 title = "追撃"
 description = "騎兵が移動で敵を撃破した直後、解決時に「1マス前進する」か「前進しない」かを選べる。"
-formation = Array[int]([1, 4, 0, 4, 4, 0, 0, 0, 0])
+formation = Array[int]([1, 4, 0, 1, 4, 0, 0, 0, 0])
 effects = Array[Dictionary]([{
 "flag": "pursuit",
 "target_unit": "Cavalry",
