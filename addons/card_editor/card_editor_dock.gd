@@ -66,6 +66,10 @@ func _build_ui() -> void:
 	reload_btn.text = "一覧再読込"
 	reload_btn.pressed.connect(_refresh_list)
 	toolbar.add_child(reload_btn)
+	var new_btn := Button.new()
+	new_btn.text = "新規作成"
+	new_btn.pressed.connect(_create_card)
+	toolbar.add_child(new_btn)
 	_save_btn = Button.new()
 	_save_btn.text = "保存"
 	_save_btn.pressed.connect(_save)
@@ -329,6 +333,38 @@ func _save() -> bool:
 	_populate_list()
 	return true
 
+
+## 新しいカード（.tres）を作成して、すぐ編集できるように開く
+func _create_card() -> void:
+	if _dirty:
+		_set_status("未保存の変更があります。先に保存するか「元に戻す」してください")
+		return
+	var n := 1
+	var path := ""
+	while true:
+		path = "%s/New_Card_%d.tres" % [CARDS_DIR, n]
+		if not FileAccess.file_exists(path):
+			break
+		n += 1
+	var card := CardData.new()
+	card.card_id = "new_card_%d" % n
+	card.title = "新しいカード"
+	card.description = ""
+	card.rank = 1
+	card.usage = 0
+	card.target_unit = "Infantry"
+	card.starts_acquired = false
+	# 陣形は 3x3 すべて Null（何でも可）、向きは前で初期化する
+	for i in range(9):
+		card.formation.append(0)
+		card.formation_facing.append(0)
+	var err := ResourceSaver.save(card, path)
+	if err != OK:
+		_set_status("作成に失敗: " + error_string(err))
+		return
+	_refresh_list()
+	_open_card(path)
+	_set_status("作成しました: " + path.get_file())
 
 func _revert() -> void:
 	if _selected_path.is_empty():
