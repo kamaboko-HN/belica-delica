@@ -429,8 +429,9 @@ func _set_form_enabled(enabled: bool) -> void:
 	_revert_btn.disabled = !enabled
 	for c in [_card_id, _title, _desc, _effects]:
 		c.editable = enabled
-	for c in [_rank, _usage, _target, _acquired, _no_formation]:
-		c.editable = enabled
+	_rank.editable = enabled
+	for c in [_usage, _target, _acquired, _no_formation]:
+		c.disabled = !enabled
 	for b in _cells + _facings:
 		b.disabled = !enabled
 
