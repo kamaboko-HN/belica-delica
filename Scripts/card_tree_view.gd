@@ -15,12 +15,15 @@ const CARD_ZOOM_SCENE := preload("res://Scenes/card_zoom.tscn")
 @export var slot_scene: PackedScene
 
 const LOCKED_TINT := Color(0.4, 0.4, 0.4, 1.0) # 開いていない段のカードの色
+const GLOW_COLOR := Color(1.0, 0.82, 0.3, 0.9) # 選んだツリーの枠を光らせる色
 
-## 選択モードでツリー名が押された（ツリーID）
+## 選択モードで、ツリーの枠がクリックされた（候補にしたツリーID）
 signal tree_chosen(tree_id: String)
 
 var card_manager: CardManager
 var game_main: Node
+var frames: Dictionary = {} # ツリーID → 枠（PanelContainer）
+var _selecting := false
 
 @onready var close_button: Button = $CloseButton
 
@@ -42,10 +45,11 @@ func _ready() -> void:
 			push_warning("ツリーの枠が見つかりません: " + tree_id)
 			continue
 
-		# 選択モードでのツリー名ボタン（普段は隠れている）
-		var title_button := tree_node.find_child("TitleButton", true, false) as Button
-		if title_button:
-			title_button.pressed.connect(_on_title_pressed.bind(tree_id))
+		# 選択モードでは、ツリーの枠内（カード以外）をクリックするとそのツリーを候補にする
+		var frame := tree_node as PanelContainer
+		frames[tree_id] = frame
+		frame.mouse_filter = Control.MOUSE_FILTER_STOP
+		frame.gui_input.connect(_on_frame_gui_input.bind(tree_id))
 
 		for tier in tree.get("tiers", []):
 			var tier_node := tree_node.find_child("Tier" + str(tier.get("level", "")), true, false)
@@ -85,17 +89,37 @@ func enter_selection(player_label: String) -> void:
 	$SelectionPrompt.text = "%s：使用するカードツリーを選んでください" % player_label
 	$SelectionPrompt.show()
 	close_button.hide()
-	for tree_node in $Margin/Scroll/Trees.get_children():
-		var title := tree_node.find_child("Title", true, false) as Control
-		var title_button := tree_node.find_child("TitleButton", true, false) as Control
-		if title:
-			title.hide()
-		if title_button:
-			title_button.show()
+	_selecting = true
+	set_candidate("")
 
-## ツリー名ボタンが押された（選択モード中）
-func _on_title_pressed(tree_id: String) -> void:
-	tree_chosen.emit(tree_id)
+## ツリーの枠（カード以外）がクリックされた（選択モード中だけ有効）
+func _on_frame_gui_input(event: InputEvent, tree_id: String) -> void:
+	if not _selecting:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		set_candidate(tree_id)
+		tree_chosen.emit(tree_id)
+
+## 候補のツリーの枠を光らせる（"" で候補なし）
+func set_candidate(tree_id: String) -> void:
+	for id in frames:
+		var frame: PanelContainer = frames[id]
+		if id == tree_id:
+			frame.add_theme_stylebox_override("panel", _glow_style(frame))
+		else:
+			frame.remove_theme_stylebox_override("panel")
+
+## 枠を外向きに光らせるスタイル（背景は枠の今の見た目を引き継ぐ）
+func _glow_style(frame: PanelContainer) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	var base := frame.get_theme_stylebox("panel")
+	style.bg_color = (base as StyleBoxFlat).bg_color if base is StyleBoxFlat else Color(0.12, 0.12, 0.14, 0.9)
+	style.set_corner_radius_all(8)
+	style.set_border_width_all(3)
+	style.border_color = GLOW_COLOR
+	style.shadow_color = GLOW_COLOR
+	style.shadow_size = 16
+	return style
 
 ## ターンプレイヤーが、このカードを獲得できる段まで開いているか
 func _is_unlocked(card_id: String) -> bool:

@@ -21,6 +21,9 @@ const TEAM_WATERMARK_COLORS := {
 
 # var end_turn_button: Button # 「カードを獲得せずにターン終了」ボタン（コメントアウト中）
 var cp_label: Label
+var cp_row: HBoxContainer
+var count_label_left: Label
+var count_label_right: Label
 var card_panel: PanelContainer
 var card_list: GridContainer
 var card_scroll: ScrollContainer
@@ -36,6 +39,7 @@ func _ready() -> void:
 	# game_main_script.turn_end_waiting_changed.connect(_on_turn_end_waiting_changed) # ターン終了ボタンはコメントアウト中
 	game_main_script.turn_changed.connect(_on_turn_changed)
 	game_main_script.control_point_changed.connect(_on_control_point_changed)
+	game_main_script.remaining_unit_count_changed.connect(_on_remaining_unit_count_changed)
 	_refresh_cp_label()
 
 ######################################
@@ -44,10 +48,18 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	# ターンプレイヤーの残りCP（画面上部中央、獲得ボタンより上）
+	cp_row = HBoxContainer.new()
+	add_child(cp_row)
+	cp_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	cp_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count_label_left = _make_count_label()
+	cp_row.add_child(count_label_left)
 	cp_label = Label.new()
-	add_child(cp_label)
-	cp_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	cp_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cp_row.add_child(cp_label)
+	count_label_right = _make_count_label()
+	cp_row.add_child(count_label_right)
 	cp_label.add_theme_font_size_override("font_size", 24)
 	cp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -192,6 +204,21 @@ func _refresh_cp_label() -> void:
 	watermark.content_margin_top = 4
 	watermark.content_margin_bottom = 4
 	cp_label.add_theme_stylebox_override("normal", watermark)
+
+	# 残存数: 左がプレイヤー1、右がプレイヤー2
+	var remaining: Dictionary = game_main_script.remaining_unit_count
+	count_label_left.text = "プレイヤー1: %d" % remaining.get("player1", 0)
+	count_label_right.text = "プレイヤー2: %d" % remaining.get("player2", 0)
+
+## 残存数の表示（残りCPの左右に置く）
+func _make_count_label() -> Label:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", 20)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+func _on_remaining_unit_count_changed(_counts: Dictionary) -> void:
+	_refresh_cp_label()
 
 func _on_control_point_changed(_player: String, _point: int) -> void:
 	_refresh_cp_label()

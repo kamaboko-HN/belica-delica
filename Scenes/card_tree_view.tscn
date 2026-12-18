@@ -76,11 +76,6 @@ layout_mode = 2
 text = "ロココ・ツリー"
 horizontal_alignment = 1
 
-[node name="TitleButton" type="Button" parent="Margin/Scroll/Trees/RococoTree/Column"]
-visible = false
-layout_mode = 2
-text = "ロココ・ツリー"
-
 [node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/RococoTree/Column" unique_id=1303956424]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -140,11 +135,6 @@ layout_mode = 2
 text = "新古典・ツリー"
 horizontal_alignment = 1
 
-[node name="TitleButton" type="Button" parent="Margin/Scroll/Trees/NeoclassicalTree/Column"]
-visible = false
-layout_mode = 2
-text = "新古典・ツリー"
-
 [node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/NeoclassicalTree/Column" unique_id=673741612]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -203,11 +193,6 @@ theme_override_constants/separation = 16
 layout_mode = 2
 text = "ロマン・ツリー"
 horizontal_alignment = 1
-
-[node name="TitleButton" type="Button" parent="Margin/Scroll/Trees/RomanticTree/Column"]
-visible = false
-layout_mode = 2
-text = "ロマン・ツリー"
 
 [node name="TierI" type="HBoxContainer" parent="Margin/Scroll/Trees/RomanticTree/Column" unique_id=1509497474]
 layout_mode = 2

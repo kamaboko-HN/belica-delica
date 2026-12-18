@@ -22,6 +22,8 @@ extends Control
 @onready var target_icon: TextureRect = %TargetIcon
 @onready var usage_label: Label = %UsageLabel
 @onready var target_label: Label = %TargetLabel
+const FORMATION_CELL_BROWN := Color(0.42, 0.28, 0.16)
+
 @onready var formation_grid: GridContainer = %FormationGrid
 @onready var description_label: Label = %DescriptionLabel
 @onready var footer_label: Label = %FooterLabel
@@ -121,8 +123,8 @@ func _build_formation(formation: Array, facings: Array = []) -> void:
 		label.add_theme_color_override("font_color", Color.WHITE)
 
 		var style_box = StyleBoxFlat.new()
-		# 兵科の絵柄のマスは背景色を付けない（枠線は残す）
-		style_box.bg_color = Color(0, 0, 0, 0) if icon_path != "" else cell_style["color"]
+		# 陣形のマスの背景はブラウン（兵科の絵柄も、この背景の上に載せる）
+		style_box.bg_color = FORMATION_CELL_BROWN
 		style_box.set_corner_radius_all(6)
 		style_box.set_border_width_all(2)
 		style_box.border_color = Color(0.3, 0.22, 0.14, 0.6)

@@ -11,10 +11,16 @@ const FAN_ANGLE_STEP := 8.0   # 隣のカードとの角度（度）
 const CARD_SPACING := 62.0    # 隣のカードとの間隔（px）
 const CARD_SIZE := Vector2(126, 176) # 630x880 のカードを 0.2 倍したサイズ
 
+const REVEAL_EDGE_PX := 8.0 # 画面下端からこの距離に入ると手札が出る
+const KEEP_OPEN_PX := 250.0 # 手札が出ている間、この範囲にカーソルがあれば閉じない
+
+var _hand_enabled := true
+
 @onready var fan: Control = $Fan
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fan.hide()
 	game_main_script.turn_changed.connect(_on_turn_changed)
 	game_main_script.control_point_changed.connect(_on_control_point_changed)
 	game_main_script.game_won.connect(_on_game_won)
@@ -23,7 +29,7 @@ func _ready() -> void:
 	_rebuild.call_deferred()
 
 func _on_turn_changed(_player: String) -> void:
-	fan.visible = true
+	_hand_enabled = true
 	_rebuild()
 
 func _on_control_point_changed(_player: String, _point: int) -> void:
@@ -33,7 +39,20 @@ func _on_card_changed(_player: String, _card_id: String) -> void:
 	_rebuild()
 
 func _on_game_won(_winner: String) -> void:
-	fan.visible = false
+	_hand_enabled = false
+	fan.hide()
+
+## 画面下辺にカーソルを寄せると手札を出し、離れると隠す
+func _process(_delta: float) -> void:
+	if not _hand_enabled:
+		fan.hide()
+		return
+	var mouse_y: float = get_viewport().get_mouse_position().y
+	var bottom: float = get_viewport_rect().size.y
+	if fan.visible:
+		fan.visible = mouse_y >= bottom - KEEP_OPEN_PX
+	else:
+		fan.visible = mouse_y >= bottom - REVEAL_EDGE_PX
 
 ## ターンプレイヤーが所持する発動型カードを、扇形に並べ直す
 func _rebuild() -> void:

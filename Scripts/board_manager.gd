@@ -320,6 +320,10 @@ func display_move_highlights_by_status(grid_status_dict: Dictionary, height: int
 		
 		var item_id: int = 1 # デフォルト (メッシュライブラリ 01)
 		
+		# 移動できないマス（味方のマス・押し出し不可の敵）は、移動可能マスとして表示しない
+		if status == GridStatus.ExistAlly or status == GridStatus.ExistEnemyNotPushable:
+			continue
+
 		match status:
 			GridStatus.Movable:
 				item_id = 1 # 空きマス用のメッシュ ID
