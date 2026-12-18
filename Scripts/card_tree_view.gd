@@ -25,6 +25,7 @@ signal tree_chosen(tree_id: String)
 var card_manager: CardManager
 var game_main: Node
 var frames: Dictionary = {} # ツリーID → 枠（PanelContainer）
+var _frame_base: Dictionary = {} # ツリーID → 枠の元のスタイル（光らせた後に戻すため）
 var _selecting := false
 
 @onready var close_button: Button = $CloseButton
@@ -48,10 +49,19 @@ func _ready() -> void:
 			continue
 
 		# 選択モードでは、ツリーの枠内（カード以外）をクリックするとそのツリーを候補にする
+		# ツリー枠（カード以外）と、その外側の箱（ツリー名・説明を含む）のどちらのクリックでも選べる
 		var frame := tree_node as PanelContainer
-		frames[tree_id] = frame
 		frame.mouse_filter = Control.MOUSE_FILTER_STOP
 		frame.gui_input.connect(_on_frame_gui_input.bind(tree_id))
+		var box := find_child(tree_id.capitalize() + "Box", true, false) as PanelContainer
+		if box:
+			box.mouse_filter = Control.MOUSE_FILTER_STOP
+			box.gui_input.connect(_on_frame_gui_input.bind(tree_id))
+			frames[tree_id] = box
+		else:
+			frames[tree_id] = frame
+		# 元のスタイルを覚えておく（光らせるとき・止めるときに、枠の大きさを変えないため）
+		_frame_base[tree_id] = frames[tree_id].get_theme_stylebox("panel")
 
 		for tier in tree.get("tiers", []):
 			var tier_node := tree_node.find_child("Tier" + str(tier.get("level", "")), true, false)
@@ -72,10 +82,29 @@ func _ready() -> void:
 				var glow := slot.find_child("Glow", false, false) as CardSlotGlow
 				if glow and halves.size() == 2:
 					glow.set_colors(halves[0], halves[1])
+				_set_card_tier(slot, str(tier.get("level", "")))
 			# カードが無い枠は空欄のまま残す（I〜III は2枠、Last は1枠）
 			var expected := 1 if str(tier.get("level", "")) == "Last" else 2
 			for _blank in range(maxi(0, expected - tier.get("cards", []).size())):
 				tier_node.add_child(slot_scene.instantiate())
+
+## カードの右上に段の表示を入れる（Last は Ex）
+func _set_card_tier(slot: Node, level: String) -> void:
+	var holder := slot.find_child("Holder", false, false) as Control
+	if holder == null:
+		return
+	for child in holder.get_children():
+		if child is CardView:
+			(child as CardView).tier_text = _tier_text(level)
+
+## 段のIDから表示する文字（ローマ数字。最終段は Ex）
+func _tier_text(level: String) -> String:
+	match level:
+		"I": return "Ⅰ"
+		"II": return "Ⅱ"
+		"III": return "Ⅲ"
+		"Last": return "Ex"
+	return ""
 
 ## スロットにカードの見た目を入れる
 func _fill_slot(slot: Node, tree_card_id: String) -> void:
@@ -112,21 +141,23 @@ func _on_frame_gui_input(event: InputEvent, tree_id: String) -> void:
 		tree_chosen.emit(tree_id)
 
 ## 候補のツリーの枠を光らせる（"" で候補なし）
+## 光らせるときも止めるときも、元の枠のスタイルを使い、枠の大きさが変わらないようにする
 func set_candidate(tree_id: String) -> void:
 	for id in frames:
 		var frame: PanelContainer = frames[id]
 		if id == tree_id:
-			frame.add_theme_stylebox_override("panel", _glow_style(frame))
+			frame.add_theme_stylebox_override("panel", _glow_style(_frame_base[id]))
 		else:
-			frame.remove_theme_stylebox_override("panel")
+			frame.add_theme_stylebox_override("panel", _frame_base[id])
 
-## 枠を外向きに光らせるスタイル（背景は枠の今の見た目を引き継ぐ）
-func _glow_style(frame: PanelContainer, glow_size: int = FRAME_GLOW_SIZE, glow_color: Color = GLOW_COLOR) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	var base := frame.get_theme_stylebox("panel")
-	style.bg_color = (base as StyleBoxFlat).bg_color if base is StyleBoxFlat else Color(0.12, 0.12, 0.14, 0.9)
-	style.set_corner_radius_all(8)
-	style.set_border_width_all(3)
+## 枠を外向きに光らせるスタイル（元の枠の余白・枠線・角丸をそのまま引き継ぎ、色と影だけ変える）
+func _glow_style(base: StyleBox, glow_size: int = FRAME_GLOW_SIZE, glow_color: Color = GLOW_COLOR) -> StyleBoxFlat:
+	var style: StyleBoxFlat
+	if base is StyleBoxFlat:
+		style = (base as StyleBoxFlat).duplicate()
+	else:
+		style = StyleBoxFlat.new()
+		style.bg_color = Color(0.12, 0.12, 0.14, 0.9)
 	style.border_color = glow_color
 	style.shadow_color = glow_color
 	style.shadow_size = glow_size

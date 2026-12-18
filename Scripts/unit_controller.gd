@@ -709,7 +709,8 @@ func _after_move(mover: Node3D) -> void:
 	# 左回転か右回転を選ぶと、その1回で選択は終わる。「回転しない」なら何もしない
 	if not is_instance_valid(mover) or mover.is_queued_for_deletion():
 		return
-	if free_rotation_after_move.get(mover.team, {}).get(mover.type, 0) == 0:
+	var free_count: int = free_rotation_after_move.get(mover.team, {}).get(mover.type, 0)
+	if free_count == 0 and get_unit_data(mover).get("free_rotations_after_move", 0) == 0:
 		return
 	var choice_rotate: int = await _ask_choice("移動後の回転（CPは消費しません）", ["左回転", "右回転", "回転しない"])
 	if choice_rotate == 2 or not is_instance_valid(mover) or mover.is_queued_for_deletion():

@@ -15,7 +15,13 @@ extends Control
 		_refresh()
 
 @onready var title_label: Label = %TitleLabel
-@onready var rank_label: Label = %RankLabel
+@onready var tier_label: Label = %TierLabel
+
+## 段の表示（Ⅰ / Ⅱ / Ⅲ / Ex）。カードツリーの枠から渡す。ほかの場所では空
+var tier_text: String = "":
+	set(value):
+		tier_text = value
+		_refresh()
 @onready var card_image: TextureRect = %CardImage
 @onready var image_placeholder: Label = %ImagePlaceholder
 @onready var usage_icon: TextureRect = %UsageIcon
@@ -59,7 +65,7 @@ func _refresh() -> void:
 		return
 
 	title_label.text = card_data.title
-	rank_label.text = "Ⅰ" if card_data.rank == 1 else "Ⅱ"
+	tier_label.text = tier_text
 	card_image.texture = card_data.image
 	image_placeholder.visible = card_data.image == null
 	usage_label.text = "永続パッシブ" if card_data.usage == CardData.Usage.PASSIVE else "使い切り"
@@ -72,7 +78,7 @@ func _refresh() -> void:
 
 func _show_empty() -> void:
 	title_label.text = "カード名"
-	rank_label.text = ""
+	tier_label.text = ""
 	card_image.texture = null
 	image_placeholder.visible = true
 	usage_label.text = ""

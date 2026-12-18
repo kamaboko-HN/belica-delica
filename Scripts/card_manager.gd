@@ -317,9 +317,8 @@ func activate_card(player: String, card_id: String) -> void:
 	card_activated.emit(player, card_id)
 	refresh_available_cards()
 
-## 全軍前進: 指定した兵科の味方の移動を、今ターン 0CP にする（移動は登録して、ターン終了時に解決する）
+## 全軍前進: 指定した兵科の味方の移動を、今ターン 0CP にする（回転は含まない）
 func _advance_all_units(player: String, unit_type: String) -> void:
-	# 今ターン、この兵科の移動は 0CP になる（移動は通常どおり登録し、解決時に動く）
 	unit_controller.grant_free_move(player, unit_type)
 
 func _on_turn_changed(_player: String) -> void:

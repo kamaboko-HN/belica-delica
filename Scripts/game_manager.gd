@@ -2,10 +2,10 @@ extends Node3D
 
 @export_category("Game Settings")
 @export var turn_player: Dictionary = {"player1": true, "player2": false}
-const INITIAL_CONTROL_POINT := 5 # 開始時の CP（両プレイヤー共通）
+const INITIAL_CONTROL_POINT := 9 # 開始時の CP（両プレイヤー共通）
 const KILL_CP_REWARD := 1 # 敵を撃破するたびに得る CP
-const MAX_CONTROL_POINT := 5 # CP の上限
-const CP_RECOVERY_PER_TURN := 5 # ターン開始時に回復する CP（上限まで）
+const MAX_CONTROL_POINT := 9 # CP の上限
+const CP_RECOVERY_PER_TURN := 9 # ターン開始時に回復する CP（上限まで）
 var initial_unit_count: Dictionary = {"player1": 0, "player2": 0} # 開始時の各プレイヤーのコマ数（勝利判定の基準）
 var unit_controll_point: Dictionary = {"player1": 0, "player2": 0}
 var remaining_unit_count: Dictionary = {"player1": 0, "player2": 0} # 盤面上の残存兵数

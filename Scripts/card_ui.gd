@@ -13,6 +13,8 @@ const MAX_CHOICE_COLUMNS := 4 # 獲得パネルで横に並べる最大枚数
 const PANEL_MAX_WIDTH_RATIO := 0.9 # 獲得パネルの最大横幅（画面幅に対する割合）
 const PANEL_MAX_HEIGHT_RATIO := 0.85 # 獲得パネルの最大高さ（画面高さに対する割合）
 const PANEL_RESERVED_HEIGHT := 140.0 # 見出し・閉じるボタン・余白の高さ（スクロール領域から除く）
+# CP 表示・残存数の枠線（金色）
+const LABEL_BORDER_COLOR := Color(0.85, 0.7, 0.3, 1)
 # CP 表示の背景に敷くチームカラーの透かし（半透明）。色は仮。モデルの色に合わせて変更する
 const TEAM_WATERMARK_COLORS := {
 	"player1": Color(0.27, 0.42, 0.65, 0.85),
@@ -20,10 +22,10 @@ const TEAM_WATERMARK_COLORS := {
 }
 
 # var end_turn_button: Button # 「カードを獲得せずにターン終了」ボタン（コメントアウト中）
-var cp_label: Label
-var cp_row: HBoxContainer
-var count_label_left: Label
-var count_label_right: Label
+@onready var cp_row: HBoxContainer = %CpRow
+@onready var count_label_left: Label = %CountLeft
+@onready var cp_label: Label = %CpLabel
+@onready var count_label_right: Label = %CountRight
 var card_panel: PanelContainer
 var card_list: GridContainer
 var card_scroll: ScrollContainer
@@ -47,21 +49,7 @@ func _ready() -> void:
 ######################################
 
 func _build_ui() -> void:
-	# ターンプレイヤーの残りCP（画面上部中央、獲得ボタンより上）
-	cp_row = HBoxContainer.new()
-	add_child(cp_row)
-	cp_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	cp_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	cp_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count_label_left = _make_count_label()
-	cp_row.add_child(count_label_left)
-	cp_label = Label.new()
-	cp_row.add_child(cp_label)
-	count_label_right = _make_count_label()
-	cp_row.add_child(count_label_right)
-	cp_label.add_theme_font_size_override("font_size", 24)
-	cp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 残りCP・残存数は CardUI の子ノード（CpRow）としてシーンに配置している
 
 	# CPが0でもカードを獲得できるときに表示するターン終了ボタン（獲得ボタンの下）
 	# end_turn_button = Button.new()
@@ -195,27 +183,29 @@ func _refresh_cp_label() -> void:
 	var point: int = game_main_script.unit_controll_point.get(player, 0)
 	cp_label.text = "残りCP: %d" % point
 
-	# 背景に表示する陣営のチームカラーの透かしを敷く（文字が読めるよう余白を付ける）
-	var watermark := StyleBoxFlat.new()
-	watermark.bg_color = TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))
-	watermark.set_corner_radius_all(6)
-	watermark.content_margin_left = 12
-	watermark.content_margin_right = 12
-	watermark.content_margin_top = 4
-	watermark.content_margin_bottom = 4
-	cp_label.add_theme_stylebox_override("normal", watermark)
+	# 背景に表示する陣営のチームカラーの透かし＋金色の枠（文字が読めるよう余白を付ける）
+	cp_label.add_theme_stylebox_override("normal", _label_box(TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))))
 
 	# 残存数: 左がプレイヤー1、右がプレイヤー2
 	var remaining: Dictionary = game_main_script.remaining_unit_count
 	count_label_left.text = "プレイヤー1: %d" % remaining.get("player1", 0)
 	count_label_right.text = "プレイヤー2: %d" % remaining.get("player2", 0)
+	# 残存数の背景は、それぞれのチームカラーの透かし＋金色の枠
+	count_label_left.add_theme_stylebox_override("normal", _label_box(TEAM_WATERMARK_COLORS["player1"]))
+	count_label_right.add_theme_stylebox_override("normal", _label_box(TEAM_WATERMARK_COLORS["player2"]))
 
-## 残存数の表示（残りCPの左右に置く）
-func _make_count_label() -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", 20)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
+## 透かしの背景＋金色の枠のスタイル（文字の余白つき）
+func _label_box(bg: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = bg
+	box.set_corner_radius_all(6)
+	box.set_border_width_all(2)
+	box.border_color = LABEL_BORDER_COLOR
+	box.content_margin_left = 12
+	box.content_margin_right = 12
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	return box
 
 func _on_remaining_unit_count_changed(_counts: Dictionary) -> void:
 	_refresh_cp_label()

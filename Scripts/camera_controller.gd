@@ -8,14 +8,14 @@ var player: String = "player1"
 @export_group("Move Settings (WASD移動)")
 @export var keyboard_move_speed: float = 10.0   # WASD移動の速度
 
-@export_group("Pan Settings (ホイールドラッグ移動)")
-@export var pan_speed: float = 0.015             # ドラッグ移動の感度
-
 @export_group("Zoom Settings (ズーム)")
 @export var zoom_speed: float = 1.0             # インプットマップ用のズーム速度
 @export var trackpad_zoom_speed: float = 0.5    # トラックパッド用のズーム速度
 @export var min_height: float = 3.0             # 最低高度
 @export var max_height: float = 20.0            # 最高高度
+
+@export_group("Move Limit (移動範囲)")
+@export var move_margin_cells: float = 1.0     # 盤面の外側へ、カメラがどこまで動けるか（マス数）
 
 @export_group("参照")
 @export var grid_map: GridMap
@@ -25,6 +25,8 @@ var is_panning: bool = false
 var is_positioned: bool = false
 # 重ね表示（カードツリーなど）の間は true にして、マウスホイール等のカメラ操作を止める
 var input_blocked: bool = false
+# ドラッグ開始時に、カーソルの下にあった地面上の点（この点がカーソルの下に留まるように移動する）
+var _pan_anchor: Variant = null
 
 func _ready() -> void:
 	add_to_group("camera_controllers")
@@ -62,6 +64,8 @@ func _process(delta: float) -> void:
 			move_vector.y = 0.0  # Y方向（高さ）の移動をカット
 			global_position += move_vector.normalized() * keyboard_move_speed * delta
 
+	clamp_to_board()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if input_blocked:
 		return
@@ -81,27 +85,41 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
 			if event.button_index == MOUSE_BUTTON_MIDDLE:
 				is_panning = event.pressed
+				if is_panning:
+					_pan_anchor = _ground_point(event.position)
 			
 		elif event is InputEventMouseMotion and is_panning:
-			# カメラの左右（X軸）と前後（Z軸）の向きを取得
-			var right_dir = transform.basis.x
-			var forward_dir = transform.basis.z
-		
-			# 高さ（Y成分）の影響を排除して水平なベクトルにする
-			right_dir.y = 0.0
-			forward_dir.y = 0.0
-			right_dir = right_dir.normalized()
-			forward_dir = forward_dir.normalized()
-		
-			# マウスの上下移動（event.relative.y）を「画面の奥・手前（Z方向）」の移動に変換
-			var delta_pos = -event.relative.x * right_dir + -event.relative.y * forward_dir
-			global_position += delta_pos * pan_speed
+			# 地面上の同じ点がカーソルの下に留まるように、カメラを水平に動かす（マウスの移動量と地面の移動量が一致する）
+			var current: Variant = _ground_point(event.position)
+			if current != null and _pan_anchor != null:
+				var shift: Vector3 = _pan_anchor - current
+				shift.y = 0.0
+				global_position += shift
+				clamp_to_board()
 
 	# --------------------------------------------------
 	# 4. トラックパッドの2本指スクロールによるZoom
 	# --------------------------------------------------
 		elif event is InputEventPanGesture:
 			zoom(event.delta.y * trackpad_zoom_speed)
+
+## 画面上の点（カーソル）が指す地面上の点を返す。地面に届かない（空を向いている）場合は null
+func _ground_point(screen_pos: Vector2) -> Variant:
+	var origin: Vector3 = project_ray_origin(screen_pos)
+	var dir: Vector3 = project_ray_normal(screen_pos)
+	var ground_y: float = grid_map.global_position.y if is_instance_valid(grid_map) else 0.0
+	return Plane(Vector3.UP, ground_y).intersects_ray(origin, dir)
+
+## 移動範囲の制限: カメラの水平位置を、盤面の外側 move_margin_cells マス分の範囲に収める
+func clamp_to_board() -> void:
+	if not is_instance_valid(grid_map):
+		return
+	var margin_x: float = move_margin_cells * grid_map.cell_size.x
+	var margin_z: float = move_margin_cells * grid_map.cell_size.z
+	var board_max_x: float = float(grid_map.grid_width) * grid_map.cell_size.x
+	var board_max_z: float = float(grid_map.grid_height) * grid_map.cell_size.z
+	global_position.x = clamp(global_position.x, -margin_x, board_max_x + margin_x)
+	global_position.z = clamp(global_position.z, -margin_z, board_max_z + margin_z)
 
 ## ズーム制限付き実行関数
 func zoom(amount: float) -> void:
