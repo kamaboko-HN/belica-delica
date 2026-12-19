@@ -310,6 +310,10 @@ func activate_card(player: String, card_id: String) -> void:
 				unit_controller.grant_free_fire(player)
 			"grant_free_rotation_after_move":
 				unit_controller.grant_free_rotation_after_move(player, effect.get("target_unit", ""), effect.get("count", 0))
+			"grant_forced_march":
+				# 強行軍: 直進できるマス数を設定し、その兵科の移動を 0CP にする（全軍前進と同じ扱い）
+				unit_controller.grant_forced_march(player, effect.get("target_unit", ""), effect.get("count", 0))
+				unit_controller.grant_free_move(player, effect.get("target_unit", ""))
 			_:
 				push_warning("未実装の発動効果です: " + str(effect.get("type", "")))
 

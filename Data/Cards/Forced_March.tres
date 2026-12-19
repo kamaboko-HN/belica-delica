@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CardData" format=3 uid="uid://c8ykx2jj5044e"]
+
+[ext_resource type="Script" uid="uid://dqwfyr8nt8p1" path="res://Scripts/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "Forced_March"
+title = "強行軍"
+description = "1CPの消費で発動でき、1ターンに1回使用可能。このターン、自軍の歩兵は前方へ最大2マス直進できる。歩兵のすべての移動（回転を除く）は0CPで行える。"
+usage = 2
+formation = Array[int]([0, 3, 0, 1, 1, 1, 3, 0, 3])
+effects = Array[Dictionary]([{
+"count": 2.0,
+"target_unit": "Infantry",
+"type": "grant_forced_march"
+}])
+formation_facing = Array[int]([0, 0, 0, 0, 0, 0, 0, 0, 0])

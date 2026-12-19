@@ -20,6 +20,7 @@ const MAX_STRAIGHT_RANGE := 20 # 無限直進の判定に使う最大距離（�
 var free_rotation_after_move: Dictionary = {"player1": {}, "player2": {}} # 今ターン、移動後に無消費で回転できる兵科 -> 回数（-1 は無制限）
 var free_fire_artillery: Dictionary = {"player1": false, "player2": false} # 今ターン、砲兵の射撃が0CPか（連続射撃）
 var free_move_types: Dictionary = {"player1": [], "player2": []} # 今ターン、移動が0CPになる兵科（全軍前進）
+var forced_march_types: Dictionary = {"player1": {}, "player2": {}} # 今ターン、前方へ直進できる最大マス数（兵科 -> マス数。強行軍）
 var pursuit_unit: Node3D = null # 追撃の機会がある騎兵（撃破直後の1回だけ）
 var pursuit_cell: Vector2i = Vector2i.ZERO # 追撃で前進できる空きマス
 
@@ -185,6 +186,11 @@ func get_selected_unit_valid_move_positions(target_unit: Node3D = null) -> Array
 		for k in range(1, MAX_STRAIGHT_RANGE + 1):
 			if not move_vectors.has(Vector2i(0, k)):
 				move_vectors.append(Vector2i(0, k))
+	# 強行軍: 今ターン、前方へ指定マス数まで直進できる（途中の駒による遮りは評価側で判定）
+	var march_cells: int = forced_march_types.get(unit.team, {}).get(unit.type, 0)
+	for k in range(1, march_cells + 1):
+		if not move_vectors.has(Vector2i(0, k)):
+			move_vectors.append(Vector2i(0, k))
 	if move_vectors.is_empty():
 		return []
 
@@ -472,6 +478,7 @@ func _on_main_game_turn_changed(player: String) -> void:
 	free_rotation_after_move = {"player1": {}, "player2": {}}
 	free_fire_artillery = {"player1": false, "player2": false}
 	free_move_types = {"player1": [], "player2": []}
+	forced_march_types = {"player1": {}, "player2": {}}
 	_clear_pursuit()
 
 ## 追撃: 騎兵が撃破した直後の前進の機会を受け取り、前進先を表示する
@@ -502,6 +509,11 @@ func grant_free_rotation_after_move(player: String, unit_type: String, count: in
 func grant_free_move(player: String, unit_type: String) -> void:
 	if free_move_types.has(player) and not unit_type in free_move_types[player]:
 		free_move_types[player].append(unit_type)
+
+## 強行軍の効果: 指定プレイヤーの指定兵科が、今ターン前方へ count マスまで直進できるようにする
+func grant_forced_march(player: String, unit_type: String, count: int) -> void:
+	if forced_march_types.has(player):
+		forced_march_types[player][unit_type] = count
 
 ######################################
 ## 行動キューの解決					##

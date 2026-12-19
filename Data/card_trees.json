@@ -14,7 +14,8 @@
 		{
 		  "level": "II",
 		  "cards": [
-			{ "id": "column_march", "formation_status": "confirmed", "get_cp_cost": 1 }
+			{ "id": "column_march", "formation_status": "confirmed", "get_cp_cost": 1 },
+				{ "id": "forced_march", "formation_status": "confirmed", "get_cp_cost": 1, "use_cp_cost": 1 }
 		  ]
 		},
 		{
