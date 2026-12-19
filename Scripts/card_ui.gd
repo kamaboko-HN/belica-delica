@@ -14,7 +14,6 @@ const PANEL_MAX_WIDTH_RATIO := 0.9 # 獲得パネルの最大横幅（画面幅�
 const PANEL_MAX_HEIGHT_RATIO := 0.85 # 獲得パネルの最大高さ（画面高さに対する割合）
 const PANEL_RESERVED_HEIGHT := 140.0 # 見出し・閉じるボタン・余白の高さ（スクロール領域から除く）
 # CP 表示・残存数の枠線（金色）
-const LABEL_BORDER_COLOR := Color(0.85, 0.7, 0.3, 1)
 # CP 表示の背景に敷くチームカラーの透かし（半透明）。色は仮。モデルの色に合わせて変更する
 const TEAM_WATERMARK_COLORS := {
 	"player1": Color(0.27, 0.42, 0.65, 0.85),
@@ -30,6 +29,8 @@ var card_panel: PanelContainer
 var card_list: GridContainer
 var card_scroll: ScrollContainer
 var header_label: Label
+
+@onready var acquire_button: Button = $AcquireButton
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # 自身は盤面のクリックを邪魔しない
@@ -146,6 +147,8 @@ func _fit_card_scroll() -> void:
 ######################################
 
 func _on_available_cards_changed(_player: String, card_ids: Array[String]) -> void:
+	# 獲得できるカードがあるときだけ「カードを獲得」を出す
+	acquire_button.visible = not card_ids.is_empty()
 	# パネルを開いている間に盤面やターンが変わった場合は一覧を更新
 	if card_panel.visible:
 		if card_ids.is_empty():
@@ -181,30 +184,23 @@ func _refresh_cp_label() -> void:
 	# オンラインでは自分の陣営のCPに固定する（手番に関係なく）
 	var player: String = game_main_script.get_viewer_team()
 	var point: int = game_main_script.unit_controll_point.get(player, 0)
-	cp_label.text = "残りCP: %d" % point
+	cp_label.text = "CP: %d" % point
 
 	# 背景に表示する陣営のチームカラーの透かし＋金色の枠（文字が読めるよう余白を付ける）
-	cp_label.add_theme_stylebox_override("normal", _label_box(TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))))
+	cp_label.add_theme_stylebox_override("normal", _team_box(cp_label, TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))))
 
 	# 残存数: 左がプレイヤー1、右がプレイヤー2
 	var remaining: Dictionary = game_main_script.remaining_unit_count
-	count_label_left.text = "プレイヤー1: %d" % remaining.get("player1", 0)
-	count_label_right.text = "プレイヤー2: %d" % remaining.get("player2", 0)
+	count_label_left.text = "P1残存兵力：%d" % remaining.get("player1", 0)
+	count_label_right.text = "P2残存兵力：%d" % remaining.get("player2", 0)
 	# 残存数の背景は、それぞれのチームカラーの透かし＋金色の枠
-	count_label_left.add_theme_stylebox_override("normal", _label_box(TEAM_WATERMARK_COLORS["player1"]))
-	count_label_right.add_theme_stylebox_override("normal", _label_box(TEAM_WATERMARK_COLORS["player2"]))
+	count_label_left.add_theme_stylebox_override("normal", _team_box(count_label_left, TEAM_WATERMARK_COLORS["player1"]))
+	count_label_right.add_theme_stylebox_override("normal", _team_box(count_label_right, TEAM_WATERMARK_COLORS["player2"]))
 
-## 透かしの背景＋金色の枠のスタイル（文字の余白つき）
-func _label_box(bg: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
+## 枠と余白はシーン（main.tscn の cp_plate）で決めたものを使い、背景の色だけ陣営の透かしに変える
+func _team_box(label: Label, bg: Color) -> StyleBoxFlat:
+	var box := label.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
 	box.bg_color = bg
-	box.set_corner_radius_all(6)
-	box.set_border_width_all(2)
-	box.border_color = LABEL_BORDER_COLOR
-	box.content_margin_left = 12
-	box.content_margin_right = 12
-	box.content_margin_top = 4
-	box.content_margin_bottom = 4
 	return box
 
 func _on_remaining_unit_count_changed(_counts: Dictionary) -> void:

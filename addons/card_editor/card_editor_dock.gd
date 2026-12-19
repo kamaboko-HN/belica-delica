@@ -15,11 +15,19 @@ const CELL_ITEMS := [
 ]
 # CardData.Facing と同じ並び
 const FACING_ITEMS := ["前 Front", "後 Back", "左 Left", "右 Right"]
-var CELL_COLORS := [
-	Color(0.75, 0.75, 0.75), Color(1, 1, 1),
-	Color(0.6, 0.8, 1.0), Color(0.6, 0.8, 1.0), Color(0.6, 0.8, 1.0), Color(0.6, 0.8, 1.0),
-	Color(1.0, 0.6, 0.6), Color(1.0, 0.6, 0.6), Color(1.0, 0.6, 0.6), Color(1.0, 0.6, 0.6),
-]
+# 陣形プレビューは card_view.gd と同じ描画（茶色の地に兵科の絵柄、向きは絵柄の回転）
+const ICON_INFANTRY := "res://gfx/Card/Icon_Infantry.png"
+const ICON_CAVALRY := "res://gfx/Card/Icon_Cavalry.png"
+const ICON_ARTILLERY := "res://gfx/Card/Icon_Artillery.png"
+const ICON_ANYTHING := "res://gfx/Card/Icon_anything.png"
+const FORMATION_CELL_BROWN := Color(0.42, 0.28, 0.16)
+const FORMATION_CELL_PX := 72.0
+# 向きを時計回りに回すときの順（CardData.Facing の値: 0=前, 1=後, 2=左, 3=右）
+const ROTATE_ORDER := [0, 3, 1, 2]
+# パレットの配置（行ごとの駒の種類）と、そのボタンの文字
+const PALETTE_ROWS := [[0, 1], [2, 3, 4, 5], [6, 7, 8, 9]]
+const PALETTE_TEXT := ["何でも", "空き", "任意", "歩兵", "騎兵", "砲兵", "任意", "歩兵", "騎兵", "砲兵"]
+const FACING_LABELS := ["前", "後", "左", "右"]
 
 var _all_paths: Array[String] = []
 var _shown_paths: Array[String] = []
@@ -42,8 +50,14 @@ var _target: OptionButton
 var _acquired: CheckBox
 var _no_formation: CheckBox
 var _grid_root: GridContainer
-var _cells: Array[OptionButton] = []
-var _facings: Array[OptionButton] = []
+var _cell_buttons: Array[Button] = []
+var _cell_types: Array[int] = []
+var _cell_facings: Array[int] = []
+var _palette_buttons: Array[Button] = []
+var _facing_buttons: Array[Button] = []
+var _brush_box: VBoxContainer
+var _brush_type := 0
+var _brush_facing := 0
 var _effects: TextEdit
 var _save_btn: Button
 var _revert_btn: Button
@@ -157,25 +171,26 @@ func _build_form() -> void:
 	_no_formation.toggled.connect(_on_no_formation_toggled)
 	_form.add_child(_no_formation)
 
+	_build_brush_rows()
 	_grid_root = GridContainer.new()
 	_grid_root.columns = 3
+	_grid_root.add_theme_constant_override("h_separation", 6)
+	_grid_root.add_theme_constant_override("v_separation", 6)
 	_form.add_child(_grid_root)
 	for i in range(9):
-		var cell_box := VBoxContainer.new()
-		cell_box.custom_minimum_size = Vector2(110, 0)
-		_grid_root.add_child(cell_box)
-		var cell := OptionButton.new()
-		for item in CELL_ITEMS:
-			cell.add_item(item)
-		cell.item_selected.connect(_on_cell_changed.bind(i))
-		cell_box.add_child(cell)
-		var facing := OptionButton.new()
-		for item in FACING_ITEMS:
-			facing.add_item(item)
-		facing.item_selected.connect(_mark_dirty_int)
-		cell_box.add_child(facing)
-		_cells.append(cell)
-		_facings.append(facing)
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(FORMATION_CELL_PX, FORMATION_CELL_PX)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_stylebox_override("normal", _cell_style(FORMATION_CELL_BROWN))
+		btn.add_theme_stylebox_override("hover", _cell_style(FORMATION_CELL_BROWN.lightened(0.12)))
+		btn.add_theme_stylebox_override("pressed", _cell_style(FORMATION_CELL_BROWN.darkened(0.1)))
+		btn.add_theme_stylebox_override("disabled", _cell_style(FORMATION_CELL_BROWN))
+		btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		btn.gui_input.connect(_on_cell_gui_input.bind(i))
+		_grid_root.add_child(btn)
+		_cell_buttons.append(btn)
+		_cell_types.append(0)
+		_cell_facings.append(0)
 
 	_form.add_child(_section_label("effects（JSON 配列）"))
 	_effects = TextEdit.new()
@@ -276,12 +291,11 @@ func _fill_form() -> void:
 	_acquired.button_pressed = _card.starts_acquired
 	_no_formation.button_pressed = _card.formation.is_empty()
 	for i in range(9):
-		var cell_val := int(_card.formation[i]) if i < _card.formation.size() else 0
-		_cells[i].select(cell_val)
-		var facing_val := int(_card.formation_facing[i]) if i < _card.formation_facing.size() else 0
-		_facings[i].select(facing_val)
-		_update_cell_visual(i)
+		_cell_types[i] = int(_card.formation[i]) if i < _card.formation.size() else 0
+		_cell_facings[i] = int(_card.formation_facing[i]) if i < _card.formation_facing.size() else 0
+		_refresh_cell(i)
 	_grid_root.visible = !_no_formation.button_pressed
+	_brush_box.visible = !_no_formation.button_pressed
 	_effects.text = JSON.stringify(_card.effects, "  ")
 	_loading = false
 
@@ -310,8 +324,8 @@ func _save() -> bool:
 	var facings: Array[CardData.Facing] = []
 	if !_no_formation.button_pressed:
 		for i in range(9):
-			formation.append(_cells[i].selected)
-			facings.append(_facings[i].selected)
+			formation.append(_cell_types[i])
+			facings.append(_cell_facings[i])
 
 	_card.card_id = card_id
 	_card.title = _title.text
@@ -377,21 +391,156 @@ func _revert() -> void:
 
 func _on_no_formation_toggled(pressed: bool) -> void:
 	_grid_root.visible = !pressed
+	_brush_box.visible = !pressed
 	_mark_dirty_bool(pressed)
 
 
-func _on_cell_changed(_index: int, cell_index: int) -> void:
-	if _loading:
+## パレットで選んだ駒を、マスに置く（左クリック）／向きを回す（右クリック）
+func _on_cell_gui_input(event: InputEvent, index: int) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or !mb.pressed:
 		return
-	_update_cell_visual(cell_index)
+	if mb.button_index == MOUSE_BUTTON_LEFT:
+		_paint_cell(index, _brush_type, _brush_facing)
+	elif mb.button_index == MOUSE_BUTTON_RIGHT:
+		_rotate_cell(index)
+
+
+func _paint_cell(i: int, cell: int, facing: int) -> void:
+	_cell_types[i] = cell
+	_cell_facings[i] = facing if _cell_has_facing(cell) else CardData.Facing.FRONT
+	_refresh_cell(i)
 	_set_dirty(true)
 
 
-func _update_cell_visual(i: int) -> void:
-	var cell: int = _cells[i].selected
-	_cells[i].modulate = CELL_COLORS[cell]
-	# 陣形の向きは味方・敵のマスだけ意味を持つ
-	_facings[i].disabled = cell == CardData.FormationCell.NULL or cell == CardData.FormationCell.EMPTY
+func _rotate_cell(i: int) -> void:
+	if !_cell_has_facing(_cell_types[i]):
+		return
+	var idx := ROTATE_ORDER.find(_cell_facings[i])
+	_cell_facings[i] = ROTATE_ORDER[(idx + 1) % ROTATE_ORDER.size()]
+	_refresh_cell(i)
+	_set_dirty(true)
+
+
+func _on_brush_type_selected(cell: int) -> void:
+	_brush_type = cell
+
+
+func _on_brush_facing_selected(facing: int) -> void:
+	_brush_facing = facing
+
+
+## マスの中身を、card_view.gd と同じ見た目で描き直す
+func _refresh_cell(i: int) -> void:
+	var btn := _cell_buttons[i]
+	for child in btn.get_children():
+		btn.remove_child(child)
+		child.queue_free()
+	var cell := _cell_types[i]
+	var icon_path := _cell_icon_path(cell)
+	if icon_path != "":
+		var icon := TextureRect.new()
+		icon.texture = load(icon_path)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = 4.0
+		icon.offset_top = 4.0
+		icon.offset_right = -4.0
+		icon.offset_bottom = -4.0
+		icon.pivot_offset_ratio = Vector2(0.5, 0.5)
+		icon.rotation = _facing_radians(_cell_facings[i])
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(icon)
+	elif cell == CardData.FormationCell.EMPTY:
+		var label := Label.new()
+		label.text = "空"
+		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 22)
+		label.add_theme_color_override("font_color", Color.WHITE)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(label)
+
+
+func _cell_has_facing(cell: int) -> bool:
+	return cell != CardData.FormationCell.NULL and cell != CardData.FormationCell.EMPTY
+
+
+func _cell_icon_path(cell: int) -> String:
+	match cell:
+		CardData.FormationCell.ALLIES_INFANTRY, CardData.FormationCell.ENEMIES_INFANTRY: return ICON_INFANTRY
+		CardData.FormationCell.ALLIES_CAVALRY, CardData.FormationCell.ENEMIES_CAVALRY: return ICON_CAVALRY
+		CardData.FormationCell.ALLIES_ARTILLERY, CardData.FormationCell.ENEMIES_ARTILLERY: return ICON_ARTILLERY
+		CardData.FormationCell.ALLIES_ANY_UNIT, CardData.FormationCell.ENEMIES_ANY_UNIT: return ICON_ANYTHING
+	return ""
+
+
+func _facing_radians(facing: int) -> float:
+	match facing:
+		CardData.Facing.RIGHT: return PI / 2.0
+		CardData.Facing.BACK: return PI
+		CardData.Facing.LEFT: return -PI / 2.0
+	return 0.0
+
+
+func _cell_style(bg: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(6)
+	sb.set_border_width_all(2)
+	sb.border_color = Color(0.3, 0.22, 0.14, 0.6)
+	return sb
+
+
+## 駒の選択（パレット）と向きの選択を組み立てる
+func _build_brush_rows() -> void:
+	_brush_box = VBoxContainer.new()
+	_form.add_child(_brush_box)
+	_brush_box.add_child(_section_label("駒を選ぶ（左クリックで置く・右クリックで向きを回す）"))
+	var type_group := ButtonGroup.new()
+	for row in PALETTE_ROWS:
+		var line := HBoxContainer.new()
+		_brush_box.add_child(line)
+		var head := Label.new()
+		head.custom_minimum_size = Vector2(36, 0)
+		head.text = "味方" if row[0] >= 2 and row[0] <= 5 else ("敵" if row[0] >= 6 else "")
+		line.add_child(head)
+		for cell in row:
+			var btn := Button.new()
+			btn.text = PALETTE_TEXT[cell]
+			btn.toggle_mode = true
+			btn.button_group = type_group
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.size_flags_horizontal = SIZE_EXPAND_FILL
+			var icon_path := _cell_icon_path(cell)
+			if icon_path != "":
+				btn.icon = load(icon_path)
+				btn.expand_icon = true
+			btn.pressed.connect(_on_brush_type_selected.bind(cell))
+			line.add_child(btn)
+			_palette_buttons.append(btn)
+	_palette_buttons[0].button_pressed = true
+
+	var facing_group := ButtonGroup.new()
+	var facing_line := HBoxContainer.new()
+	_brush_box.add_child(facing_line)
+	var facing_head := Label.new()
+	facing_head.custom_minimum_size = Vector2(36, 0)
+	facing_head.text = "向き"
+	facing_line.add_child(facing_head)
+	for facing in range(FACING_LABELS.size()):
+		var fb := Button.new()
+		fb.text = FACING_LABELS[facing]
+		fb.toggle_mode = true
+		fb.button_group = facing_group
+		fb.focus_mode = Control.FOCUS_NONE
+		fb.size_flags_horizontal = SIZE_EXPAND_FILL
+		fb.pressed.connect(_on_brush_facing_selected.bind(facing))
+		facing_line.add_child(fb)
+		_facing_buttons.append(fb)
+	_facing_buttons[0].button_pressed = true
 
 
 func _mark_dirty_text(_t: String) -> void:
@@ -432,7 +581,7 @@ func _set_form_enabled(enabled: bool) -> void:
 	_rank.editable = enabled
 	for c in [_usage, _target, _acquired, _no_formation]:
 		c.disabled = !enabled
-	for b in _cells + _facings:
+	for b in _cell_buttons + _palette_buttons + _facing_buttons:
 		b.disabled = !enabled
 
 

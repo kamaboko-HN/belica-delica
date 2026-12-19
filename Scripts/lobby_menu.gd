@@ -18,6 +18,7 @@ var _ip_lines: VBoxContainer # IPアドレスの行（左にラベル、右に�
 var _menu_box: VBoxContainer
 var _cancel_button: Button
 var _finished := false # 対局の準備へ進んだか（二重に進まないように）
+var allow_local := true # ローカル対戦のボタンを出すか（タイトルからマルチプレイへ来たときは出さない）
 
 func _ready() -> void:
 	# CanvasLayer 直下の Control は親の大きさを持たないため、画面サイズに合わせて自分で広げ、中央に置く
@@ -50,6 +51,7 @@ func _ready() -> void:
 	var local_button := _make_button("ローカル対戦（1台で両方操作）")
 	local_button.pressed.connect(_on_local_pressed)
 	_menu_box.add_child(local_button)
+	local_button.visible = allow_local
 
 	var host_row := HBoxContainer.new()
 	var host_button := _make_button("ホストする")

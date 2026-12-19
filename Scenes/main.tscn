@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/activation_hand.tscn" id="15_hand"]
 [ext_resource type="PackedScene" path="res://Scenes/end_turn_button.tscn" id="16_endturn"]
 [ext_resource type="PackedScene" path="res://Scenes/tree_select_menu.tscn" id="17_treemenu"]
+[ext_resource type="PackedScene" path="res://Scenes/in_game_menu.tscn" id="20_ingamemenu"]
 
 [sub_resource type="GDScript" id="GDScript_wuto1"]
 script/source = "extends Button
@@ -31,6 +32,22 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	pass
 "
+
+[sub_resource type="StyleBoxFlat" id="cp_plate"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0.35)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.7, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="MainGame" type="Node3D" unique_id=367318072]
 script = ExtResource("1_3824k")
@@ -83,7 +100,7 @@ unit_controller = NodePath("../Units")
 auto_translate_mode = 1
 follow_viewport_enabled = true
 
-[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "exit_button", "change_player_button", "rotate_left_button", "rotate_right_button", "debug_remove_button", "debug_all_acquirable_button", "remaining_count_label", "unit_controller")]
+[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "menu_button", "change_player_button", "rotate_left_button", "rotate_right_button", "debug_remove_button", "debug_all_acquirable_button", "remaining_count_label", "unit_controller", "in_game_menu")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -93,7 +110,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("10_leet3")
 game_main_script = NodePath("../..")
-exit_button = NodePath("ExitButton")
+menu_button = NodePath("MenuButton")
 change_player_button = NodePath("ChangePlayerButton")
 rotate_left_button = NodePath("RotateLeftButton")
 rotate_right_button = NodePath("RotateRightButton")
@@ -101,6 +118,7 @@ debug_remove_button = NodePath("DebugRemoveButton")
 debug_all_acquirable_button = NodePath("DebugAllAcquirableButton")
 remaining_count_label = NodePath("RemainingCountLabel")
 unit_controller = NodePath("../../Units")
+in_game_menu = NodePath("../InGameMenu")
 
 [node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385]
 layout_mode = 1
@@ -137,13 +155,41 @@ grow_horizontal = 0
 toggle_mode = true
 text = "[DEBUG] 全カード獲得可能: OFF"
 
-[node name="ExitButton" type="Button" parent="CanvasLayer/Control" unique_id=1073593501]
+[node name="MenuButton" type="Button" parent="CanvasLayer/Control" unique_id=1073593501]
 layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
-text = "X
-"
-script = SubResource("GDScript_wuto1")
+offset_right = 48.0
+offset_bottom = 48.0
+focus_mode = 0
+
+[node name="Bar1" type="ColorRect" parent="CanvasLayer/Control/MenuButton" unique_id=1700000001]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 14.0
+offset_right = -12.0
+offset_bottom = 18.0
+mouse_filter = 2
+color = Color(0.92, 0.8, 0.5, 1)
+
+[node name="Bar2" type="ColorRect" parent="CanvasLayer/Control/MenuButton" unique_id=1700000002]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 24.0
+offset_right = -12.0
+offset_bottom = 28.0
+mouse_filter = 2
+color = Color(0.92, 0.8, 0.5, 1)
+
+[node name="Bar3" type="ColorRect" parent="CanvasLayer/Control/MenuButton" unique_id=1700000003]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 34.0
+offset_right = -12.0
+offset_bottom = 38.0
+mouse_filter = 2
+color = Color(0.92, 0.8, 0.5, 1)
 
 [node name="DebugLabel" type="Label" parent="CanvasLayer/Control" unique_id=117491090]
 layout_mode = 1
@@ -206,11 +252,12 @@ text = "右回転 ↻"
 
 [node name="CardTreeButton" type="Button" parent="CanvasLayer/Control" unique_id=458784046]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 200.0
-offset_bottom = 48.0
-text = "カードツリーを見る"
+offset_left = 64.0
+offset_top = 8.0
+offset_right = 248.0
+offset_bottom = 40.0
+tooltip_text = "カードツリーを開きます。"
+text = "カードツリー"
 script = ExtResource("13_treebtn")
 tree_view_scene = ExtResource("14_treeview")
 
@@ -241,27 +288,38 @@ alignment = 1
 [node name="CountLeft" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=664566582]
 unique_name_in_owner = true
 layout_mode = 2
+tooltip_text = "プレイヤー1(青)の残存兵力です、半数以下になると敗北します。"
 theme_override_font_sizes/font_size = 20
-text = "プレイヤー1: 0"
+theme_override_styles/normal = SubResource("cp_plate")
+text = "P1残存兵力：0"
+mouse_filter = 0
 
 [node name="CpLabel" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=907387337]
 unique_name_in_owner = true
 layout_mode = 2
+tooltip_text = "このターンに使えるCP(Control Point)です。毎ターン回復します。
+駒の移動、回転、射撃、一部カードの発動に使用します。
+"
 theme_override_font_sizes/font_size = 24
-text = "残りCP: 0"
+theme_override_styles/normal = SubResource("cp_plate")
+text = "CP: 0"
+mouse_filter = 0
 
 [node name="CountRight" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=224392490]
 unique_name_in_owner = true
 layout_mode = 2
+tooltip_text = "プレイヤー2(赤)の残存兵力です、半数以下になると敗北します。"
 theme_override_font_sizes/font_size = 20
-text = "プレイヤー2: 0"
+theme_override_styles/normal = SubResource("cp_plate")
+text = "P2残存兵力：0"
+mouse_filter = 0
 
 [node name="AcquireButton" type="Button" parent="CanvasLayer/CardUI" unique_id=328377263]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 64.0
-offset_right = 200.0
-offset_bottom = 112.0
+offset_left = 64.0
+offset_top = 48.0
+offset_right = 248.0
+offset_bottom = 96.0
 text = "カードを獲得"
 
 [node name="ActivationHand" parent="CanvasLayer" unique_id=1030491755 node_paths=PackedStringArray("game_main_script", "card_manager") instance=ExtResource("15_hand")]
@@ -275,6 +333,8 @@ game_main_script = NodePath("../..")
 
 [node name="TreeSelectMenu" parent="CanvasLayer" unique_id=41508120 node_paths=PackedStringArray("game_main_script") instance=ExtResource("17_treemenu")]
 game_main_script = NodePath("../..")
+
+[node name="InGameMenu" parent="CanvasLayer" unique_id=730192847 instance=ExtResource("20_ingamemenu")]
 
 [connection signal="turn_changed" from="." to="Units" method="_on_main_game_turn_changed"]
 [connection signal="cell_clicked" from="GridMap" to="Units" method="_on_grid_map_cell_clicked"]

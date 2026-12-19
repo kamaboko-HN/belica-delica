@@ -3,7 +3,7 @@ extends Control
 @export var game_main_script:Node3D
 
 @export_category("Buttons")
-@export var exit_button:Button
+@export var menu_button:Button
 @export var change_player_button:Button
 @export var rotate_left_button:Button
 @export var rotate_right_button:Button
@@ -16,12 +16,15 @@ extends Control
 @export_category("Unit Controller")
 @export var unit_controller:Node3D
 
+@export_category("In-Game Menu")
+@export var in_game_menu:Control
+
 ## 回転ボタンを表示する対象（選択中の駒）。ボタンはこの駒の画面上の座標に追従する
 var _rotate_target: Node3D = null
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	exit_button.pressed.connect(_on_exit_button_pressed)
+	menu_button.pressed.connect(_on_menu_button_pressed)
 	change_player_button.pressed.connect(_on_change_player_button_pressed)
 	rotate_left_button.pressed.connect(_on_rotate_left_button_pressed)
 	rotate_right_button.pressed.connect(_on_rotate_right_button_pressed)
@@ -79,10 +82,10 @@ func _on_match_begun() -> void:
 		if child is Button and child.text.begins_with("[DEBUG]"):
 			child.hide()
 
-func _on_exit_button_pressed() -> void:
-	# ゲーム（アプリケーション）を終了する
-	get_tree().quit()
-	
+func _on_menu_button_pressed() -> void:
+	# 左からインゲームメニューを開く
+	in_game_menu.open_menu()
+
 func _on_change_player_button_pressed() -> void:
 	#プレイヤーを変える
 	game_main_script.change_turn_player()

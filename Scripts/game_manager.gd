@@ -47,9 +47,15 @@ func _ready() -> void:
 	# オンライン対戦: 受け取った操作を適用できるよう登録し、起動時の画面（ローカル / ホスト / 参加）を出す
 	NetworkSession.bind_game(self)
 	NetworkSession.peer_lost.connect(_on_peer_lost)
-	var lobby := LobbyMenu.new()
-	$CanvasLayer.add_child(lobby)
-	lobby.session_ready.connect(_on_session_ready)
+	if TitleScreen.start_mode == "local":
+		# タイトルからローカル対戦を選んだ: 起動時の画面は出さず、すぐツリー選択へ進む
+		NetworkSession.close()
+		_on_session_ready()
+	else:
+		var lobby := LobbyMenu.new()
+		lobby.allow_local = TitleScreen.start_mode != "multi"
+		$CanvasLayer.add_child(lobby)
+		lobby.session_ready.connect(_on_session_ready)
 
 func _process(delta: float) -> void:
 	if is_game_over:
@@ -99,6 +105,9 @@ func apply_command(cmd: String, args: Array) -> Variant:
 	match cmd:
 		"select_tree":
 			return select_tree(args[0], args[1])
+		"surrender":
+			_finish_by_surrender(args[0])
+			return true
 		"acquire":
 			if args[0] != get_current_turn_player() or not args[1] in card_manager.available_cards:
 				return false
@@ -321,6 +330,23 @@ func check_victory() -> void:
 			_set_waiting_turn_end(false)
 			game_won.emit(player)
 			return
+
+## 降参: 自分の側が負け。相手にも伝えて、両方で同じ結果にする
+## ローカル（1台）では、今の手番のプレイヤーが負けになる
+func surrender() -> void:
+	if is_game_over or not match_started:
+		return
+	var loser := NetworkSession.local_team if NetworkSession.is_online else get_current_turn_player()
+	NetworkSession.send_command("surrender", [loser])
+	_finish_by_surrender(loser)
+
+
+func _finish_by_surrender(loser: String) -> void:
+	if is_game_over:
+		return
+	is_game_over = true
+	_set_waiting_turn_end(false)
+	game_won.emit(_get_opponent(loser))
 
 ## 相手プレイヤーを取得
 func _get_opponent(player: String) -> String:
