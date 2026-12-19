@@ -74,3 +74,13 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "ゲームを終了"
+
+[node name="DebugSeparator" type="HSeparator" parent="Panel/Margin/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DebugToggleButton" type="Button" parent="Panel/Margin/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "デバッグボタンを隠す"

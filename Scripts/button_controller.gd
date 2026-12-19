@@ -11,7 +11,6 @@ extends Control
 @export var debug_all_acquirable_button:Button
 
 @export_category("Labels")
-@export var remaining_count_label:Label
 
 @export_category("Unit Controller")
 @export var unit_controller:Node3D
@@ -37,10 +36,6 @@ func _ready() -> void:
 	rotate_right_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_set_rotate_buttons_visible(false)
 
-	# 残存兵数がチェックされるたびに（ターンチェンジ・駒の排除時）表示を更新
-	# 初回はゲーム開始時に MainGame の _ready から通知される
-	game_main_script.remaining_unit_count_changed.connect(_on_remaining_unit_count_changed)
-
 	# 勝利条件達成時のメッセージ表示
 	game_main_script.game_won.connect(_on_game_won)
 
@@ -51,6 +46,7 @@ func _ready() -> void:
 	else:
 		debug_remove_button.hide()
 		debug_all_acquirable_button.hide()
+		change_player_button.hide()
 
 	# オンライン対戦では、手番の切り替え・デバッグ用の操作（相手と同期しない）を出さない
 	game_main_script.match_begun.connect(_on_match_begun)
@@ -110,11 +106,6 @@ func _place_rotate_buttons(unit_screen_pos: Vector2) -> void:
 func _on_unit_deselected() -> void:
 	_rotate_target = null
 	_set_rotate_buttons_visible(false)
-
-## ターンプレイヤー（自軍）の残存兵数をラベルに表示
-func _on_remaining_unit_count_changed(remaining_unit_count: Dictionary) -> void:
-	var player = game_main_script.get_current_turn_player()
-	remaining_count_label.text = "残存兵数：%d" % remaining_unit_count.get(player, 0)
 
 ## 勝利したプレイヤーを画面中央に表示し、操作用のボタンを無効化
 func _on_game_won(winner: String) -> void:

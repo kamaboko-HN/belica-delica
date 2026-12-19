@@ -19,20 +19,6 @@
 [ext_resource type="PackedScene" path="res://Scenes/tree_select_menu.tscn" id="17_treemenu"]
 [ext_resource type="PackedScene" path="res://Scenes/in_game_menu.tscn" id="20_ingamemenu"]
 
-[sub_resource type="GDScript" id="GDScript_wuto1"]
-script/source = "extends Button
-
-
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
-
-
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
-"
-
 [sub_resource type="StyleBoxFlat" id="cp_plate"]
 content_margin_left = 12.0
 content_margin_top = 4.0
@@ -100,7 +86,7 @@ unit_controller = NodePath("../Units")
 auto_translate_mode = 1
 follow_viewport_enabled = true
 
-[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "menu_button", "change_player_button", "rotate_left_button", "rotate_right_button", "debug_remove_button", "debug_all_acquirable_button", "remaining_count_label", "unit_controller", "in_game_menu")]
+[node name="Control" type="Control" parent="CanvasLayer" unique_id=1596446733 node_paths=PackedStringArray("game_main_script", "menu_button", "change_player_button", "rotate_left_button", "rotate_right_button", "debug_remove_button", "debug_all_acquirable_button", "unit_controller", "in_game_menu")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -116,11 +102,11 @@ rotate_left_button = NodePath("RotateLeftButton")
 rotate_right_button = NodePath("RotateRightButton")
 debug_remove_button = NodePath("DebugRemoveButton")
 debug_all_acquirable_button = NodePath("DebugAllAcquirableButton")
-remaining_count_label = NodePath("RemainingCountLabel")
 unit_controller = NodePath("../../Units")
 in_game_menu = NodePath("../InGameMenu")
 
-[node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385]
+[node name="ChangePlayerButton" type="Button" parent="CanvasLayer/Control" unique_id=1253789385 groups=["debug_ui"]]
+visible = false
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -131,9 +117,9 @@ offset_bottom = 71.0
 grow_horizontal = 0
 offset_transform_enabled = true
 text = "[DEBUG] Change Player"
-script = SubResource("GDScript_wuto1")
 
-[node name="DebugRemoveButton" type="Button" parent="CanvasLayer/Control" unique_id=181595294]
+[node name="DebugRemoveButton" type="Button" parent="CanvasLayer/Control" unique_id=181595294 groups=["debug_ui"]]
+visible = false
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -143,7 +129,8 @@ offset_bottom = 31.0
 grow_horizontal = 0
 text = "[DEBUG] 駒を削除"
 
-[node name="DebugAllAcquirableButton" type="Button" parent="CanvasLayer/Control" unique_id=431765651]
+[node name="DebugAllAcquirableButton" type="Button" parent="CanvasLayer/Control" unique_id=431765651 groups=["debug_ui"]]
+visible = false
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -203,22 +190,6 @@ offset_top = -23.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "Debug"
-
-[node name="RemainingCountLabel" type="Label" parent="CanvasLayer/Control" unique_id=336609801]
-auto_translate_mode = 1
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -88.0
-offset_top = -54.0
-offset_right = -1.0
-offset_bottom = -31.0
-grow_horizontal = 0
-grow_vertical = 0
-text = "残存兵数："
 
 [node name="RotateLeftButton" type="Button" parent="CanvasLayer/Control" unique_id=1843920157]
 layout_mode = 1

@@ -13,6 +13,8 @@ const SLIDE_SEC := 0.18
 @onready var surrender_button: Button = %SurrenderButton
 @onready var to_title_button: Button = %ToTitleButton
 @onready var quit_button: Button = %QuitButton
+@onready var debug_separator: HSeparator = %DebugSeparator
+@onready var debug_toggle_button: Button = %DebugToggleButton
 
 var _tween: Tween
 
@@ -23,10 +25,13 @@ func _ready() -> void:
 	surrender_button.pressed.connect(_on_surrender_pressed)
 	to_title_button.pressed.connect(_on_to_title_pressed)
 	quit_button.pressed.connect(func() -> void: get_tree().quit())
+	debug_toggle_button.pressed.connect(_on_debug_toggle_pressed)
+	_refresh_debug_section()
 
 
 func open_menu() -> void:
 	show()
+	_refresh_debug_section()
 	panel.position.x = -MENU_WIDTH
 	_slide_to(0.0)
 
@@ -55,6 +60,30 @@ func _on_surrender_pressed() -> void:
 	var game := get_tree().get_first_node_in_group("game_main")
 	if game != null:
 		game.surrender()
+
+
+## デバッグ用のボタン（グループ debug_ui）の表示を切り替える
+## デバッグビルド以外と、オンライン対戦中は出さない（相手と同期しないため）
+func _refresh_debug_section() -> void:
+	var available := OS.is_debug_build() and not NetworkSession.is_online
+	debug_separator.visible = available
+	debug_toggle_button.visible = available
+	debug_toggle_button.text = "デバッグボタンを隠す" if _is_debug_shown() else "デバッグボタンを表示"
+
+
+func _is_debug_shown() -> bool:
+	for node in get_tree().get_nodes_in_group("debug_ui"):
+		if node is CanvasItem and node.visible:
+			return true
+	return false
+
+
+func _on_debug_toggle_pressed() -> void:
+	var want_show := not _is_debug_shown()
+	for node in get_tree().get_nodes_in_group("debug_ui"):
+		if node is CanvasItem:
+			node.visible = want_show
+	_refresh_debug_section()
 
 
 func _on_to_title_pressed() -> void:
