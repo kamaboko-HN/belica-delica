@@ -1,5 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://gah7j8ax12si"]
 
+[ext_resource type="FontFile" uid="uid://c4tokiql7levv" path="res://gfx/Fonts/NotoSerifJP-VariableFont_wght.ttf" id="1_notoserif"]
+
 [sub_resource type="StyleBoxFlat" id="btn_disabled"]
 bg_color = Color(0.16, 0.13, 0.1, 0.7)
 border_width_left = 3
@@ -67,6 +69,7 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [resource]
+default_font = ExtResource("1_notoserif")
 Button/colors/font_color = Color(0.95, 0.9, 0.8, 1)
 Button/colors/font_disabled_color = Color(0.55, 0.5, 0.42, 1)
 Button/colors/font_hover_color = Color(1, 0.96, 0.85, 1)
