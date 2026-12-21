@@ -8,6 +8,7 @@ extends Control
 signal session_ready
 
 const DEFAULT_PORT := 7777
+const TITLE_SCENE := "res://Scenes/title_screen.tscn"
 
 var _panel: PanelContainer
 var _port_edit: LineEdit
@@ -74,6 +75,10 @@ func _ready() -> void:
 	_address_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	join_row.add_child(_address_edit)
 	_menu_box.add_child(join_row)
+
+	var back_button := _make_button("戻る")
+	back_button.pressed.connect(_on_back_pressed)
+	_menu_box.add_child(back_button)
 
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -163,6 +168,10 @@ func _on_join_pressed() -> void:
 		return
 	_status.text = "ホストに接続しています…"
 	_show_waiting()
+
+func _on_back_pressed() -> void:
+	NetworkSession.close()
+	get_tree().change_scene_to_file(TITLE_SCENE)
 
 func _on_cancel_pressed() -> void:
 	NetworkSession.close()
