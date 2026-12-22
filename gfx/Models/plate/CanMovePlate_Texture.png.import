@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw5h78wa5ja4b"
 path.s3tc="res://.godot/imported/CanMovePlate_Texture.png-0891dc7f4f856bb37d200cd290e4f486.s3tc.ctex"
+path.etc2="res://.godot/imported/CanMovePlate_Texture.png-0891dc7f4f856bb37d200cd290e4f486.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://gfx/Models/plate/CanMovePlate_Texture.png"
-dest_files=["res://.godot/imported/CanMovePlate_Texture.png-0891dc7f4f856bb37d200cd290e4f486.s3tc.ctex"]
+dest_files=["res://.godot/imported/CanMovePlate_Texture.png-0891dc7f4f856bb37d200cd290e4f486.s3tc.ctex", "res://.godot/imported/CanMovePlate_Texture.png-0891dc7f4f856bb37d200cd290e4f486.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq0lxgi03drk0"
 path.s3tc="res://.godot/imported/BasePlate_TestPlateTexture.png-3cef7d8421f9a1e2b083bb79f98382e7.s3tc.ctex"
+path.etc2="res://.godot/imported/BasePlate_TestPlateTexture.png-3cef7d8421f9a1e2b083bb79f98382e7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://gfx/Models/plate/BasePlate_TestPlateTexture.png"
-dest_files=["res://.godot/imported/BasePlate_TestPlateTexture.png-3cef7d8421f9a1e2b083bb79f98382e7.s3tc.ctex"]
+dest_files=["res://.godot/imported/BasePlate_TestPlateTexture.png-3cef7d8421f9a1e2b083bb79f98382e7.s3tc.ctex", "res://.godot/imported/BasePlate_TestPlateTexture.png-3cef7d8421f9a1e2b083bb79f98382e7.etc2.ctex"]
 
 [params]
 

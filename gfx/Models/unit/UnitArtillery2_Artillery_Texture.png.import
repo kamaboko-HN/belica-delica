@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://drt3lpmwj22ha"
 path.s3tc="res://.godot/imported/UnitArtillery2_Artillery_Texture.png-aa5899e24b9d590374b39dc533db1eca.s3tc.ctex"
+path.etc2="res://.godot/imported/UnitArtillery2_Artillery_Texture.png-aa5899e24b9d590374b39dc533db1eca.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://gfx/Models/unit/UnitArtillery2_Artillery_Texture.png"
-dest_files=["res://.godot/imported/UnitArtillery2_Artillery_Texture.png-aa5899e24b9d590374b39dc533db1eca.s3tc.ctex"]
+dest_files=["res://.godot/imported/UnitArtillery2_Artillery_Texture.png-aa5899e24b9d590374b39dc533db1eca.s3tc.ctex", "res://.godot/imported/UnitArtillery2_Artillery_Texture.png-aa5899e24b9d590374b39dc533db1eca.etc2.ctex"]
 
 [params]
 

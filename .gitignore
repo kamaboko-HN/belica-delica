@@ -17,3 +17,7 @@ mono_crash.*.json
 
 # Claude
 *.depren
+
+# Release builds and test scripts
+Release/
+tests/
