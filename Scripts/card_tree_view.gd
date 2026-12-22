@@ -48,6 +48,15 @@ func _ready() -> void:
 			push_warning("ツリーの枠が見つかりません: " + tree_id)
 			continue
 
+		# 対局中は、各プレイヤーが選んだツリーだけを表示する（どのターンでも両方のツリーが見える）
+		var tree_owner := _owner_of_tree(tree_id)
+		if _is_match_running() and tree_owner == "":
+			(tree_node as CanvasItem).hide()
+			var box_node := find_child(tree_id.capitalize() + "Box", true, false) as CanvasItem
+			if box_node:
+				box_node.hide()
+			continue
+
 		# 選択モードでは、ツリーの枠内（カード以外）をクリックするとそのツリーを候補にする
 		# ツリー枠（カード以外）と、その外側の箱（ツリー名・説明を含む）のどちらのクリックでも選べる
 		var frame := tree_node as PanelContainer
@@ -76,7 +85,7 @@ func _ready() -> void:
 				tier_node.add_child(slot)
 				_fill_slot(slot, card_id)
 				# 開いていない段のカードは暗く表示する（ターンプレイヤーの基準）
-				slot.modulate = Color.WHITE if _is_unlocked(card_id) else LOCKED_TINT
+				slot.modulate = Color.WHITE if _is_unlocked(card_id, tree_owner) else LOCKED_TINT
 				# 獲得済みのカードは、取得したプレイヤーの色で光らせる（上半分P1・下半分P2）
 				var halves := _acquired_halves(card_id)
 				var glow := slot.find_child("Glow", false, false) as CardSlotGlow
@@ -184,12 +193,25 @@ func _acquired_halves(card_id: String) -> Array[Color]:
 		result.append(TEAM_GLOW_COLORS["player2"])
 	return result
 
-## ターンプレイヤーが、このカードを獲得できる段まで開いているか
-func _is_unlocked(card_id: String) -> bool:
+## このツリーを選んだプレイヤーが、このカードを獲得できる段まで開いているか
+func _is_unlocked(card_id: String, team_owner: String) -> bool:
 	# 対局前（ツリー選択中）は、すべてのカードを通常の色で表示する
-	if card_manager == null or game_main == null or not game_main.match_started:
+	if not _is_match_running() or card_manager == null or team_owner == "":
 		return true
-	return card_manager.is_card_unlocked(game_main.get_current_turn_player(), card_id)
+	return card_manager.is_card_unlocked(team_owner, card_id)
+
+## 対局が始まっているか
+func _is_match_running() -> bool:
+	return game_main != null and game_main.match_started
+
+## このツリーを選んだプレイヤー（選んでいなければ空文字）
+func _owner_of_tree(tree_id: String) -> String:
+	if game_main == null:
+		return ""
+	for player in ["player1", "player2"]:
+		if game_main.selected_trees.get(player, "") == tree_id:
+			return player
+	return ""
 
 func _on_card_clicked(card_data: CardData) -> void:
 	var zoom := CARD_ZOOM_SCENE.instantiate()

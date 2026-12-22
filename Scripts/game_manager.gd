@@ -109,7 +109,7 @@ func apply_command(cmd: String, args: Array) -> Variant:
 			_finish_by_surrender(args[0])
 			return true
 		"acquire":
-			if args[0] != get_current_turn_player() or not args[1] in card_manager.available_cards:
+			if not card_manager.can_acquire(args[0], args[1]):
 				return false
 			card_manager.acquire_card(args[0], args[1])
 			return true
@@ -121,7 +121,7 @@ func apply_command(cmd: String, args: Array) -> Variant:
 		"end_turn":
 			if not is_waiting_turn_end:
 				return false
-			end_turn() # 解決が終わるまで待つ処理なので、ここでは待たずに始めるだけ
+			end_turn(args[0]) # 解決が終わるまで待つ処理なので、ここでは待たずに始めるだけ
 			return true
 		"move":
 			return unit_controller.apply_move(args[0], args[1])
@@ -134,10 +134,18 @@ func apply_command(cmd: String, args: Array) -> Variant:
 	push_error("未知の操作です: " + cmd)
 	return false
 
+## 今このマシンが入力する陣営。オンラインは自分の陣営（手番に関係なく同時に入力する）、オフラインは手番の陣営
+func input_team() -> String:
+	if NetworkSession.is_online and NetworkSession.local_team != "":
+		return NetworkSession.local_team
+	return get_current_turn_player()
+
 ## 今このマシンの操作として、手番の操作を受け付けられるか（相手の手番・解決中・終了後は false）
 func can_act_locally() -> bool:
 	if not match_started or is_game_over or is_resolving:
 		return false
+	if NetworkSession.is_online:
+		return not players_ended_turn.has(NetworkSession.local_team)
 	return NetworkSession.is_local_team(get_current_turn_player())
 
 ## 相手が切断した: 対局を中断し、タイトル（起動時の画面）へ戻すボタンを出す
@@ -185,10 +193,17 @@ var players_ended_turn: Array[String] = []
 ## 行動キューの解決中に行動している陣営（撃破の加点先の判定に使う）
 var acting_player: String = ""
 
-func end_turn() -> void:
+func end_turn(team: String = "") -> void:
 	if not is_waiting_turn_end:
 		return
-	players_ended_turn.append(get_current_turn_player())
+	if team == "":
+		team = get_current_turn_player()
+	if players_ended_turn.has(team):
+		return
+	players_ended_turn.append(team)
+	# オンラインは両者が同時に入力するので、相手がターン終了するまで待つ（解決も手番の切り替えも、両者そろってから）
+	if NetworkSession.is_online and players_ended_turn.size() < 2:
+		return
 	# 両プレイヤーがターン終了したら、登録された行動を順に解決する（解決が終わるまで待つ）
 	if players_ended_turn.size() >= 2:
 		players_ended_turn.clear()
@@ -249,7 +264,11 @@ func change_turn_player() -> void:
 		
 	turn_count += 1
 	_change_player_camera_to_turn_player()
-	_recover_control_point(get_current_turn_player()) # 新しいターンプレイヤーの CP を回復（上限まで）
+	if NetworkSession.is_online:
+		for player in unit_controll_point.keys():
+			_recover_control_point(player) # 同時入力のオンラインは、両陣営が毎ラウンド回復する
+	else:
+		_recover_control_point(get_current_turn_player()) # 新しいターンプレイヤーの CP を回復（上限まで）
 	_set_waiting_turn_end(true) # ターン終了はボタンでのみ行う（CP による自動終了は無い）
 	update_remaining_unit_count()
 	turn_changed.emit(get_current_turn_player())
@@ -303,6 +322,11 @@ func update_remaining_unit_count() -> void:
 	for player in remaining_unit_count.keys():
 		remaining_unit_count[player] = board_manager.count_units(player)
 	remaining_unit_count_changed.emit(remaining_unit_count)
+
+## 負けるまで、あと何体減ると負けか（0なら負け）。勝利判定と同じ基準（開始時の半数以下で負け）
+func units_until_defeat(player: String) -> int:
+	var threshold: int = floori(initial_unit_count[player] / 2.0)
+	return maxi(0, remaining_unit_count[player] - threshold)
 
 func _on_board_manager_unit_removed(unit: Node) -> void:
 	# 敵ユニットの撃破（盤外への押し出しを含む）で、撃破した陣営が CP を得る

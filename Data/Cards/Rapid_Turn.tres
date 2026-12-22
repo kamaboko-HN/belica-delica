@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_card")
 card_id = "Rapid_Turn"
+target_unit = "Cavalry"
 title = "急速回転"
 description = "1CPで発動。このターン、移動した騎兵は移動後に0CPで回転できる（回数無制限）。"
 usage = 2

@@ -55,6 +55,7 @@ func _rebuild() -> void:
 
 	for entry in _queue.entries:
 		var unit = entry["unit"]
+		# 入力中の陣営（オンラインは自分、ローカルは手番）の指示だけを表示する。相手の指示は見せない
 		if not is_instance_valid(unit) or unit.team != _current_player.call():
 			continue
 		var color: Color = TEAM_COLORS.get(unit.team, Color.WHITE)

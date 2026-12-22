@@ -172,7 +172,7 @@ func _on_acquire_button_pressed() -> void:
 func _on_card_chosen(card_id: String) -> void:
 	if not game_main_script.can_act_locally():
 		return
-	game_main_script.submit("acquire", [game_main_script.get_current_turn_player(), card_id])
+	game_main_script.submit("acquire", [game_main_script.input_team(), card_id])
 	card_panel.hide()
 
 ## ターンが変わったら残りCPの表示を更新する
@@ -190,9 +190,8 @@ func _refresh_cp_label() -> void:
 	cp_label.add_theme_stylebox_override("normal", _team_box(cp_label, TEAM_WATERMARK_COLORS.get(player, Color(0, 0, 0, 0))))
 
 	# 残存数: 左がプレイヤー1、右がプレイヤー2
-	var remaining: Dictionary = game_main_script.remaining_unit_count
-	count_label_left.text = "P1残存兵力：%d" % remaining.get("player1", 0)
-	count_label_right.text = "P2残存兵力：%d" % remaining.get("player2", 0)
+	count_label_left.text = "P1残存兵力：あと%d" % game_main_script.units_until_defeat("player1")
+	count_label_right.text = "P2残存兵力：あと%d" % game_main_script.units_until_defeat("player2")
 	# 残存数の背景は、それぞれのチームカラーの透かし＋金色の枠
 	count_label_left.add_theme_stylebox_override("normal", _team_box(count_label_left, TEAM_WATERMARK_COLORS["player1"]))
 	count_label_right.add_theme_stylebox_override("normal", _team_box(count_label_right, TEAM_WATERMARK_COLORS["player2"]))

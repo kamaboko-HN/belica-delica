@@ -84,7 +84,7 @@ func _rebuild() -> void:
 		fan.remove_child(child)
 		child.queue_free()
 
-	var player: String = game_main_script.get_current_turn_player()
+	var player: String = game_main_script.input_team()
 	var card_ids: Array[String] = card_manager.get_owned_activation_cards(player)
 	var center_index: float = (card_ids.size() - 1) / 2.0
 	var center_x: float = fan.size.x / 2.0
@@ -120,7 +120,7 @@ func _on_use_confirmed() -> void:
 	_pending_card_id = ""
 	if card_id == "" or not game_main_script.can_act_locally():
 		return
-	game_main_script.submit("activate", [game_main_script.get_current_turn_player(), card_id])
+	game_main_script.submit("activate", [game_main_script.input_team(), card_id])
 
 ## 確認で「やめる」が押された
 func _on_use_canceled() -> void:

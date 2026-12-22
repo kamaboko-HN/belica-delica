@@ -11,9 +11,9 @@ extends Node
 var cards: Dictionary = {}          # キー: カードID, 値: CardData
 var acquired_cards: Dictionary = {"player1": {}, "player2": {}} # プレイヤーごとの取得済みカード。キー: プレイヤー, 値: {カードID: {"turn": 獲得したターン数}}
 var available_cards: Array[String] = [] # 現在のターンプレイヤーが獲得可能なカードID
-var has_acquired_this_turn: bool = false # 1ターンに獲得できるカードは1枚まで
+var acquired_this_turn: Dictionary = {"player1": false, "player2": false} # プレイヤーごとに、今ターン獲得済みか（1ターン1枚）
 var debug_all_acquirable: bool = false # デバッグ用: 段の開放と陣形の条件を無視して全カードを獲得可能にする
-var activated_this_turn: Dictionary = {} # 今ターンに発動済みの発動型カードID
+var activated_this_turn: Dictionary = {"player1": {}, "player2": {}} # プレイヤーごとに、今ターン発動済みの発動型カードID
 const ACTIVATE_CP_COST := 1 # 発動型カードを発動するのに消費するCP（敵を撃破して得る CP のプールから払う）
 const CARD_RESOURCE_DIR = "res://Data/Cards/"
 const TREE_DATA_PATH = "res://Data/card_trees.json"
@@ -50,11 +50,13 @@ func _ready() -> void:
 func load_cards() -> void:
 	cards.clear()
 	for file_name in DirAccess.get_files_at(CARD_RESOURCE_DIR):
-		if not file_name.ends_with(".tres"):
+		# エクスポート後は .tres が .tres.remap の名前で並ぶので、.remap を外して読む
+		var base_name: String = file_name.trim_suffix(".remap")
+		if not base_name.ends_with(".tres"):
 			continue
-		var card: CardData = load(CARD_RESOURCE_DIR + file_name)
+		var card: CardData = load(CARD_RESOURCE_DIR + base_name)
 		if card == null:
-			push_error("カードデータを読み込めません: " + file_name)
+			push_error("カードデータを読み込めません: " + base_name)
 			continue
 		cards[card.card_id] = card
 		card_id_by_key[card.card_id.to_lower()] = card.card_id
@@ -204,27 +206,28 @@ func _facing_vector(player: String, facing: String) -> Vector2i:
 ## カードの獲得					 ##
 ###################################
 
-## ターンプレイヤーが獲得可能なカードを再計算して通知
+## 入力する陣営（オンラインは自分の陣営、オフラインは手番の陣営）が獲得可能なカードを再計算して通知
 func refresh_available_cards() -> void:
-	var player = game_main_script.get_current_turn_player()
+	var player: String = game_main_script.input_team()
 	available_cards = []
-
-	# 獲得は1ターンに1枚まで（CP は使わない）
-	if not has_acquired_this_turn and not game_main_script.is_game_over:
-		for card_id in cards.keys():
-			# 各カードは、そのプレイヤーがゲーム中に1枚だけ取得できる（相手の取得は影響しない）
-			if has_acquired(player, card_id):
-				continue
-			# デバッグ用の全獲得モードでは、段の開放と陣形の条件を無視する
-			if not debug_all_acquirable:
-				# 選んだツリーの、開いている段のカードだけが獲得できる
-				if not is_card_unlocked(player, card_id):
-					continue
-				if not has_formation(player, cards[card_id].get_formation_tokens()):
-					continue
+	for card_id in cards.keys():
+		if can_acquire(player, card_id):
 			available_cards.append(card_id)
-
 	available_cards_changed.emit(player, available_cards)
+
+## このプレイヤーが、今このカードを獲得できるか（1ターン1枚・未取得・段の開放・陣形を満たす）
+func can_acquire(player: String, card_id: String) -> bool:
+	if not cards.has(card_id) or game_main_script.is_game_over:
+		return false
+	if acquired_this_turn.get(player, true):
+		return false
+	if has_acquired(player, card_id):
+		return false
+	if debug_all_acquirable:
+		return true
+	if not is_card_unlocked(player, card_id):
+		return false
+	return has_formation(player, cards[card_id].get_formation_tokens())
 
 ## デバッグ用: 段の開放と陣形の条件を無視して、未獲得の全カードを獲得可能にするかを切り替える（1ターン1枚の制限は残す）
 func set_debug_all_acquirable(enabled: bool) -> void:
@@ -238,11 +241,11 @@ func has_acquirable_card() -> bool:
 ## カードを獲得（1ターンに1枚まで。CP は使わない）
 func acquire_card(player: String, card_id: String) -> void:
 	# 獲得できるのはターンプレイヤーが、現在陣形が成立しているカードのみ
-	if player != game_main_script.get_current_turn_player() or not card_id in available_cards:
+	if not can_acquire(player, card_id):
 		return
 
 	acquired_cards[player][card_id] = {"turn": game_main_script.turn_count}
-	has_acquired_this_turn = true
+	acquired_this_turn[player] = true
 
 	# 永続パッシブは獲得した瞬間から効果を発揮（使い切りは使用時に発動）
 	if cards[card_id].usage == CardData.Usage.PASSIVE:
@@ -287,11 +290,11 @@ func can_use_one_time_card(player: String, card_id: String) -> bool:
 
 ## 発動型カードを、CPを消費して発動する（1ターンに1回まで）
 func can_activate_card(player: String, card_id: String) -> bool:
-	if player != game_main_script.get_current_turn_player() or game_main_script.is_game_over:
+	if game_main_script.is_game_over:
 		return false
 	if not has_acquired(player, card_id):
 		return false
-	if cards[card_id].usage != CardData.Usage.ACTIVATION or activated_this_turn.has(card_id):
+	if cards[card_id].usage != CardData.Usage.ACTIVATION or activated_this_turn[player].has(card_id):
 		return false
 	return game_main_script.unit_controll_point.get(player, 0) >= ACTIVATE_CP_COST
 
@@ -299,7 +302,7 @@ func activate_card(player: String, card_id: String) -> void:
 	if not can_activate_card(player, card_id):
 		return
 
-	activated_this_turn[card_id] = true
+	activated_this_turn[player][card_id] = true
 	game_main_script.consume_unit_controll_point(player, ACTIVATE_CP_COST)
 
 	for effect in cards[card_id].effects:
@@ -326,8 +329,8 @@ func _advance_all_units(player: String, unit_type: String) -> void:
 	unit_controller.grant_free_move(player, unit_type)
 
 func _on_turn_changed(_player: String) -> void:
-	has_acquired_this_turn = false
-	activated_this_turn = {}
+	acquired_this_turn = {"player1": false, "player2": false}
+	activated_this_turn = {"player1": {}, "player2": {}}
 	refresh_available_cards()
 
 func _on_board_changed(_unit: Node) -> void:

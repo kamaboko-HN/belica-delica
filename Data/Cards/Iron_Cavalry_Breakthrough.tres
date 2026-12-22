@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_card")
 card_id = "Iron_Cavalry_Breakthrough"
+target_unit = "Cavalry"
 title = "鉄騎兵の正面突破"
 description = "敵の騎兵を正面からでも撃破できる。"
 formation = Array[int]([1, 4, 1, 4, 4, 1, 0, 0, 0])

@@ -112,8 +112,8 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -200.0
-offset_top = 40.0
-offset_bottom = 71.0
+offset_top = 88.0
+offset_bottom = 119.0
 grow_horizontal = 0
 offset_transform_enabled = true
 text = "[DEBUG] Change Player"
@@ -125,7 +125,8 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -200.0
-offset_bottom = 31.0
+offset_top = 48.0
+offset_bottom = 79.0
 grow_horizontal = 0
 text = "[DEBUG] 駒を削除"
 
@@ -136,8 +137,8 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -200.0
-offset_top = 80.0
-offset_bottom = 111.0
+offset_top = 128.0
+offset_bottom = 159.0
 grow_horizontal = 0
 toggle_mode = true
 text = "[DEBUG] 全カード獲得可能: OFF"
@@ -232,6 +233,63 @@ text = "カードツリー"
 script = ExtResource("13_treebtn")
 tree_view_scene = ExtResource("14_treeview")
 
+[node name="HelpButton" type="Button" parent="CanvasLayer/Control"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -92.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 40.0
+grow_horizontal = 0
+tooltip_text = "遊び方を表示します。"
+text = "?"
+
+[node name="HelpPanel" type="Panel" parent="CanvasLayer/Control"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -220.0
+offset_right = 300.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HelpText" type="Label" parent="CanvasLayer/Control/HelpPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = -72.0
+grow_horizontal = 2
+grow_vertical = 2
+autowrap_mode = 3
+text = "ヘルプ\n目的：相手の残存兵力を、開始時の半分以下（端数切り捨て）にすると勝ち。\n手番：自分の手番で駒に指示（移動・射撃・回転）を登録。両者がターン終了すると、登録した指示を順に解決。\n駒：駒を選び、移動先や射撃先をクリック。登録済みの指示は「指示をキャンセル」で取り消せる。\nCP：指示にはCPを使い、ターンごとに回復（上限9）。敵を撃破すると+1。\nカード：1ターンに1枚まで獲得でき、獲得にはCPを使う。陣形を完成させると獲得できる。発動型は手札から使う。"
+
+[node name="CloseButton" type="Button" parent="CanvasLayer/Control/HelpPanel"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -140.0
+offset_top = -56.0
+offset_right = -24.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "閉じる"
+
 [node name="CardUI" type="Control" parent="CanvasLayer" unique_id=905172634 node_paths=PackedStringArray("game_main_script", "card_manager")]
 layout_mode = 3
 anchors_preset = 15
@@ -260,10 +318,10 @@ alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "プレイヤー1(青)の残存兵力です、半数以下になると敗北します。"
+mouse_filter = 0
 theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("cp_plate")
 text = "P1残存兵力：0"
-mouse_filter = 0
 
 [node name="CpLabel" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=907387337]
 unique_name_in_owner = true
@@ -271,19 +329,19 @@ layout_mode = 2
 tooltip_text = "このターンに使えるCP(Control Point)です。毎ターン回復します。
 駒の移動、回転、射撃、一部カードの発動に使用します。
 "
+mouse_filter = 0
 theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("cp_plate")
 text = "CP: 0"
-mouse_filter = 0
 
 [node name="CountRight" type="Label" parent="CanvasLayer/CardUI/CpRow" unique_id=224392490]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "プレイヤー2(赤)の残存兵力です、半数以下になると敗北します。"
+mouse_filter = 0
 theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("cp_plate")
 text = "P2残存兵力：0"
-mouse_filter = 0
 
 [node name="AcquireButton" type="Button" parent="CanvasLayer/CardUI" unique_id=328377263]
 layout_mode = 0
@@ -314,3 +372,6 @@ game_main_script = NodePath("../..")
 [connection signal="move_unit" from="Units" to="BoardManager" method="_on_units_move_unit"]
 [connection signal="unit_selected" from="Units" to="BoardManager" method="_on_units_unit_selected"]
 [connection signal="pressed" from="CanvasLayer/CardUI/AcquireButton" to="CanvasLayer/CardUI" method="_on_acquire_button_pressed"]
+
+[connection signal="pressed" from="CanvasLayer/Control/HelpButton" to="CanvasLayer/Control/HelpPanel" method="show"]
+[connection signal="pressed" from="CanvasLayer/Control/HelpPanel/CloseButton" to="CanvasLayer/Control/HelpPanel" method="hide"]

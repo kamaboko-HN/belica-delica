@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_card")
 card_id = "Continuous_Fire"
+target_unit = "Artillery"
 usage = 2
 title = "連続射撃"
 description = "1CPの消費で発動でき、1ターンに1回使用可能。このターン、自軍の砲兵の射撃は0CPで行える。"

@@ -307,7 +307,7 @@ func _on_unit_clicked(clicked_unit: Node3D) -> void:
 
 	# 行動を登録済みの駒は選択せず、指示をキャンセルするボタンを出す
 	action_view.hide_cancel()
-	if action_queue.has_action(clicked_unit) and clicked_unit.team == game_main_script.get_current_turn_player():
+	if action_queue.has_action(clicked_unit) and clicked_unit.team == game_main_script.input_team():
 		if is_instance_valid(selected_unit):
 			send_clear_highlights()
 			deselect_unit()
@@ -323,7 +323,7 @@ func _on_unit_clicked(clicked_unit: Node3D) -> void:
 		return
 
 	# 手番の確認
-	if clicked_unit.team == game_main_script.get_current_turn_player():
+	if clicked_unit.team == game_main_script.input_team():
 		if selected_unit_move_status_dict != null  or selected_unit_move_status_dict != {}:
 			send_clear_highlights()
 		
@@ -442,7 +442,7 @@ func rotate_selected_unit(direction: int) -> void:
 ## 回転の登録を盤面に適用する（自分の操作・相手の操作のどちらも。適用できたら true）
 func apply_rotate(grid_pos: Vector2i, direction: int) -> bool:
 	var unit: Node3D = game_main_script.board_manager.get_unit_at(grid_pos)
-	if not is_instance_valid(unit) or unit.team != get_turn_player():
+	if not is_instance_valid(unit):
 		return false
 	return try_register_rotate(unit, direction)
 
@@ -544,7 +544,7 @@ func _on_resolving_actions() -> void:
 
 ## 現在のターンプレイヤーの陣営（矢印や登録の表示範囲に使う）
 func get_turn_player() -> String:
-	return game_main_script.get_current_turn_player()
+	return game_main_script.input_team()
 
 ## 行動キューを登録順に解決する。各行動は解決の直前に、その時点の盤面で検証する
 func resolve_action_queue() -> void:
@@ -620,7 +620,7 @@ func _register_move(grid_pos: Vector2i) -> void:
 ## 登録された移動を盤面に適用する（自分の操作・相手の操作のどちらも。適用できたら true）
 func apply_move(from_pos: Vector2i, target: Vector2i) -> bool:
 	var mover: Node3D = game_main_script.board_manager.get_unit_at(from_pos)
-	if not is_instance_valid(mover) or mover.team != get_turn_player():
+	if not is_instance_valid(mover):
 		return false
 	return try_register_move(mover, target)
 
@@ -658,7 +658,7 @@ func _register_fire(grid_pos: Vector2i) -> void:
 ## 登録された射撃を盤面に適用する（自分の操作・相手の操作のどちらも。適用できたら true）
 func apply_fire(from_pos: Vector2i, target: Vector2i) -> bool:
 	var shooter: Node3D = game_main_script.board_manager.get_unit_at(from_pos)
-	if not is_instance_valid(shooter) or shooter.team != get_turn_player():
+	if not is_instance_valid(shooter):
 		return false
 	return try_register_fire(shooter, target)
 

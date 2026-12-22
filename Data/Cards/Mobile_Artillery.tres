@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_card")
 card_id = "Mobile_Artillery"
+target_unit = "Artillery"
 title = "機動砲兵"
 description = "砲兵は回転にCPを消費しない。"
 formation = Array[int]([0, 0, 0, 5, 5, 0, 0, 0, 0])
