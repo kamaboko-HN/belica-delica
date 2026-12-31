@@ -30,6 +30,8 @@ const NAIL_DEPTH := 0.92     # 天面から釘までの距離
 
 var _paint_image: Image
 var _paint_texture: ImageTexture
+var _picture: BoardPaint # 草原・通り道・着弾跡を描き足していく層
+var _cell_size := Vector2.ONE
 
 ## 盤面の大きさ（マス数）に合わせてキャンバスを作り直す
 func build(cells: Vector2i, cell_size: Vector3) -> void:
@@ -42,6 +44,11 @@ func build(cells: Vector2i, cell_size: Vector3) -> void:
 
 	var size := Vector2(cells.x * cell_size.x, cells.y * cell_size.z)
 	var outer := Rect2(Vector2.ZERO, size).grow(MARGIN)
+	_cell_size = Vector2(cell_size.x, cell_size.z)
+	_picture = BoardPaint.new()
+	_picture.name = "Picture"
+	add_child(_picture)
+	_picture.setup(size, MARGIN)
 	var nails := _place_nails(outer)
 
 	var cloth_material := ShaderMaterial.new()
@@ -49,6 +56,8 @@ func build(cells: Vector2i, cell_size: Vector3) -> void:
 	cloth_material.set_shader_parameter("weave_albedo", WEAVE_ALBEDO)
 	cloth_material.set_shader_parameter("weave_normal", WEAVE_NORMAL)
 	cloth_material.set_shader_parameter("cell_paint", _paint_texture)
+	cloth_material.set_shader_parameter("picture", _picture.get_texture())
+	cloth_material.set_shader_parameter("picture_rect", Vector4(outer.position.x, outer.position.y, outer.size.x, outer.size.y))
 	cloth_material.set_shader_parameter("board_cells", Vector2(cells))
 	cloth_material.set_shader_parameter("cell_size", Vector2(cell_size.x, cell_size.z))
 	cloth_material.set_shader_parameter("nail_map", _make_nail_map(nails))
@@ -72,6 +81,28 @@ func set_cell(cell: Vector2i, item_id: int) -> void:
 		return
 	_paint_image.set_pixelv(cell, PAINT_COLORS.get(item_id, Color(0, 0, 0, 0)))
 	_paint_texture.update(_paint_image)
+
+######################################
+## 盤面に描く絵						##
+######################################
+
+## 初期配置のマスを草原に塗る
+func paint_meadow(cells: Array[Vector2i]) -> void:
+	var rects: Array[Rect2] = []
+	for cell in cells:
+		rects.append(Rect2(Vector2(cell) * _cell_size, _cell_size))
+	_picture.paint_meadow(rects)
+
+## 移動中の駒の後ろに、通り道を描いていく
+func begin_trail(unit: Node3D, type: String) -> void:
+	_picture.begin_trail(unit, type)
+
+func finish_trail(unit: Node3D) -> void:
+	_picture.finish_trail(unit)
+
+## 砲弾の着弾跡を描く。from は撃った駒のマス
+func paint_impact(cell: Vector2i, from: Vector2i) -> void:
+	_picture.paint_impact((Vector2(cell) + Vector2.ONE * 0.5) * _cell_size, Vector2(cell - from) * _cell_size)
 
 ######################################
 ## メッシュの作成					##

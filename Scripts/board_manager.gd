@@ -93,7 +93,20 @@ func setup_board_from_json(file_path: String) -> void:
 		for unit_data in data["units"]:
 			spawn_unit_from_data(unit_data)
 			
+	# 初期配置のマスを草原に塗る
+	var canvas := _get_canvas()
+	if canvas != null:
+		var start_cells: Array[Vector2i] = []
+		start_cells.assign(grid_data.keys())
+		canvas.paint_meadow(start_cells)
+
 	print(grid_data)
+
+## 盤面の絵を描くキャンバス（無ければ null。絵は見た目だけなので、無くても対局はできる）
+func _get_canvas() -> CanvasBoard:
+	if grid_map == null or not is_instance_valid(grid_map.canvas_board):
+		return null
+	return grid_map.canvas_board
 
 ## JSON内の1コマ分の辞書データからインスタンス化して配置
 func spawn_unit_from_data(unit_data: Dictionary) -> void:
@@ -186,6 +199,14 @@ func move_unit(unit: Node3D, target_grid_pos: Vector2i) -> void:
 	var tween = create_tween()
 	# 0.3秒かけて指定座標へなめらかに移動
 	tween.tween_property(unit, "global_position", target_world_pos, 0.3).set_trans(Tween.TRANS_SINE)
+
+	# 駒の後を追って、通り道を描く
+	var canvas := _get_canvas()
+	if canvas != null:
+		canvas.begin_trail(unit, unit.type)
+		tween.finished.connect(func():
+			if is_instance_valid(unit) and is_instance_valid(canvas):
+				canvas.finish_trail(unit))
 	
 ## 指定した条件でユニットを生成・配置する関数
 func spawn_unit(type_name: String, grid_pos: Vector2i, team_name: String = "", rot_y: float = 0.0) -> Node:
@@ -626,6 +647,12 @@ func _on_units_fire_unit(shooter: Node3D, target_pos: Vector2i) -> void:
 		for pos in _get_linked_fire_targets(shooter):
 			if not pos in targets:
 				targets.append(pos)
+
+	# 着弾した場所に跡を描く。何にも当たらない射撃は、狙ったマスに落ちる
+	var canvas := _get_canvas()
+	if canvas != null:
+		for pos in targets if not targets.is_empty() else [target_pos]:
+			canvas.paint_impact(pos, shooter.grid_pos)
 
 	for pos in targets:
 		var unit = get_unit_at(pos)

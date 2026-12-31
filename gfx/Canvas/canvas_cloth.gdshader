@@ -15,6 +15,8 @@ uniform sampler2D weave_albedo : source_color, repeat_enable, filter_linear_mipm
 uniform sampler2D weave_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cell_paint : filter_nearest, repeat_disable; // 1マス1画素。a が 0 なら塗りなし
 uniform sampler2D nail_map : filter_nearest, repeat_disable;   // 釘の (辺に沿った位置, 深さ)
+uniform sampler2D picture : filter_linear, repeat_disable;     // 描き足した絵（色はアルファ乗算済み）
+uniform vec4 picture_rect;  // 絵の範囲 (x, z, 幅, 奥行き)
 uniform vec4 nail_counts;   // 各側面の釘の本数
 uniform vec4 side_lengths;  // 各側面の長さ
 uniform vec2 board_cells = vec2(17.0, 11.0);
@@ -24,7 +26,7 @@ uniform float pencil_strength : hint_range(0.0, 1.0) = 0.62;
 
 // 布全体のゆるやかなうねり（高さ）
 float sag(vec2 p) {
-	return fbm(p * 0.35) * 0.10 + vnoise(p * 1.3) * 0.012;
+	return vnoise(p * 0.35) * 0.055 + vnoise(p * 0.9 + 17.0) * 0.022;
 }
 
 // 側面の布のしわ（高さ）: 釘に引っ張られた筋と、角の折り込み
@@ -83,6 +85,13 @@ float side_shade(vec2 q, int side) {
 	return shade;
 }
 
+// 絵の具の層。rgb は色（リニア）、a は濃さ
+vec4 picture_at(vec2 p) {
+	vec4 c = textureLod(picture, (p - picture_rect.xy) / picture_rect.zw, 0.0);
+	vec3 rgb = c.rgb / max(c.a, 0.004);
+	return vec4(pow(rgb, vec3(2.2)), c.a);
+}
+
 // 鉛筆の線。d: 線からの距離, along: 線に沿った位置, id: 線ごとの番号
 float pencil(float d, float along, float id, float px) {
 	d += (vnoise(vec2(along * 0.6, id * 9.7)) - 0.5) * 0.030; // 手描きのわずかなゆれ
@@ -111,8 +120,8 @@ void fragment() {
 	base *= 0.975 + 0.04 * brush;
 
 	float eps = max(0.012, px);
-	vec2 slope = vec2(sag(UV + vec2(eps, 0.0)) - sag(UV - vec2(eps, 0.0)),
-			sag(UV + vec2(0.0, eps)) - sag(UV - vec2(0.0, eps))) / (2.0 * eps);
+	float level = sag(UV);
+	vec2 slope = vec2(sag(UV + vec2(eps, 0.0)) - level, sag(UV + vec2(0.0, eps)) - level) / eps;
 
 	if (on_side) {
 		int side = int(COLOR.r * 4.0 + 0.5);
@@ -152,6 +161,30 @@ void fragment() {
 		vec2 cell = UV / cell_size;
 		vec2 id = floor(cell);
 		bool inside = id.x >= 0.0 && id.y >= 0.0 && id.x < board_cells.x && id.y < board_cells.y;
+
+		// 描き足した絵。輪郭を細かく揺らし、薄い所は糸の山にだけ絵の具を乗せる
+		vec4 art = picture_at(UV);
+		if (art.a > 0.004) { // 白いままの所では何もしない
+			vec2 wobble = (vec2(vnoise(UV * 34.0), vnoise(UV * 34.0 + 50.0)) - 0.5) * 0.022;
+			art = picture_at(UV + wobble);
+			float cover = smoothstep(0.10, 0.62, art.a + (ridge - 0.5) * 0.45 * (1.0 - art.a * 0.75));
+			float bristle = vnoise(vec2(UV.x * 14.0 + UV.y * 5.0, UV.y * 70.0 - UV.x * 9.0));
+			float fine = 1.0 - smoothstep(0.012, 0.035, px);
+			vec3 pigment = art.rgb * (1.0 + (bristle - 0.5) * 0.26 * fine);
+			// 絵の具の下にも布目が残る
+			pigment *= mix(1.0, clamp(base.g / 0.80, 0.55, 1.12), 0.60);
+			// 選べるマスでは絵を薄くして、ハイライトの色を見やすくする
+			if (inside && texelFetch(cell_paint, ivec2(id), 0).a > 0.0) {
+				cover *= 0.30;
+			}
+			base = mix(base, pigment, cover);
+			// 絵の具の厚み
+			float lift = 0.022;
+			vec4 right = picture_at(UV + wobble + vec2(lift, 0.0));
+			vec4 down = picture_at(UV + wobble + vec2(0.0, lift));
+			float here = art.g * art.a;
+			slope += vec2(right.g * right.a - here, down.g * down.a - here) * 0.9 * cover;
+		}
 
 		// 移動・射撃できるマス: 水彩のように布へにじませる
 		if (inside) {
