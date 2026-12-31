@@ -2,7 +2,7 @@ extends Node
 class_name BoardPaint
 
 ## キャンバスに描き足していく絵の具の層。筆のタッチを1つずつ、消えない画面外の画像に重ねていく
-## 草原（初期配置）・駒の通り道・砲弾の着弾跡を描く。見た目だけで、ルールには関わらない
+## 草原（初期配置と、駒が進んだ所）・移動の跡・砲弾の着弾跡を描く。見た目だけで、ルールには関わらない
 
 const DABS := preload("res://gfx/Paint/brush_dabs.png")
 const PIXELS_PER_UNIT := 48.0
@@ -27,7 +27,11 @@ const SOOT: Array[Color] = [
 	Color(0.13, 0.11, 0.10), Color(0.20, 0.16, 0.13), Color(0.27, 0.21, 0.17),
 ]
 
-const TRAIL_WIDTH := 1.05     # 通り道の幅
+const SPREAD_OVERHANG := 0.17 # 駒が塗り広げる草原が、マスからはみ出す幅
+const TRACK_WIDTH := 0.95     # 移動の跡（踏まれた土）の幅
+const TRACK_ALPHA := 0.15     # 踏まれた土の濃さ
+const PRINT_ALPHA := 0.30     # 靴跡・ひづめ・わだちの濃さ
+const TRACK_DELAY := 0.35     # 草原を塗り終えてから跡を付けるまでの秒数
 const TRAIL_STEP := 0.10      # この距離を進むごとに描き足す
 const CRATER_RADIUS := 0.62   # 着弾跡のくぼみの半径
 
@@ -44,6 +48,11 @@ class Painter extends Node2D:
 var _viewport: SubViewport
 var _painter: Painter
 var _margin := 0.0
+var _cell := Vector2.ONE
+# 着弾跡 {"center", "dabs", "covered"}。駒が塗り広げる草原で隠れたら、上から描き直す
+var _craters: Array[Dictionary] = []
+var _recording: Array[Dictionary] = [] # 描いている最中の着弾跡のタッチ
+var _is_recording := false
 var _rng := RandomNumberGenerator.new()
 
 var _history: Array[Dictionary] = []  # これまでに描いたタッチ（画像が失われたときの描き直し用）
@@ -51,9 +60,10 @@ var _pending: Array[Dictionary] = []  # 次の描画で重ねるタッチ
 var _delayed: Array[Dictionary] = []  # 少し遅れて描くタッチ {"time": 残り秒, "dab": タッチ}
 var _trails: Array[Dictionary] = []   # 移動中の駒 {"unit", "type", "last", "walked"}
 
-## size: マスの並ぶ範囲の大きさ, margin: その外側の余白（どちらもワールド単位）
-func setup(size: Vector2, margin: float) -> void:
+## size: マスの並ぶ範囲の大きさ, margin: その外側の余白, cell: 1マスの大きさ（どれもワールド単位）
+func setup(size: Vector2, margin: float, cell: Vector2) -> void:
 	_margin = margin
+	_cell = cell
 	_rng.seed = 1815
 	_viewport = SubViewport.new()
 	_viewport.size = Vector2i((size + Vector2.ONE * margin * 2.0) * PIXELS_PER_UNIT)
@@ -78,6 +88,7 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	_follow_trails()
+	_restore_craters()
 
 	var waiting: Array[Dictionary] = []
 	for item in _delayed:
@@ -121,6 +132,8 @@ func _dab(kind: Dab, p: Vector2, size: Vector2, angle: float, color: Color, dela
 		"region": region,
 		"color": color,
 	}
+	if _is_recording:
+		_recording.append(dab)
 	if delay > 0.0:
 		_delayed.append({"time": delay, "dab": dab})
 	else:
@@ -174,17 +187,18 @@ func _inside(cell: Rect2) -> Vector2:
 ## 駒の通り道						##
 ######################################
 
-## 駒の移動に合わせて、通り道を描き始める。駒が止まる（finish_trail）まで後を追って描く
+## 駒の移動に合わせて、草原を塗り広げ始める。駒が止まる（finish_trail）まで後を追って描く
 func begin_trail(unit: Node3D, type: String) -> void:
 	finish_trail(unit) # 前の移動が終わる前に動き出した場合
-	var start := _flat(unit)
-	_trails.append({"unit": unit, "type": type, "last": start, "walked": 0.0})
-	_dab(Dab.BLOT, start, Vector2.ONE * TRAIL_WIDTH * 1.15, _rng.randf() * TAU, _pick(EARTH, 0.85))
+	_trails.append({"unit": unit, "type": type, "last": _flat(unit), "walked": 0.0})
 
 func finish_trail(unit: Node3D) -> void:
 	_follow_trails()
 	for i in range(_trails.size() - 1, -1, -1):
-		if not is_instance_valid(_trails[i].unit) or _trails[i].unit == unit:
+		if not is_instance_valid(_trails[i].unit):
+			_trails.remove_at(i)
+		elif _trails[i].unit == unit:
+			_fill_footprint(_flat(unit))
 			_trails.remove_at(i)
 
 func _flat(unit: Node3D) -> Vector2:
@@ -204,47 +218,80 @@ func _follow_trails() -> void:
 			trail.walked += TRAIL_STEP
 			_paint_trail_step(trail.last, direction, trail.type, roundi(trail.walked / TRAIL_STEP))
 
+## 駒が塗る範囲（マスより少し大きい）の、中心からの半分の大きさ
+func _reach() -> Vector2:
+	return _cell / 2.0 + Vector2.ONE * SPREAD_OVERHANG
+
+## 駒の足元に草原の下塗りを1タッチ置く。offset は塗る範囲の中での位置（各成分 -1〜1）
+func _spread_stroke(p: Vector2, offset: Vector2) -> void:
+	var size := Vector2(_rng.randf_range(0.85, 1.15), _rng.randf_range(0.62, 0.82))
+	# タッチの端が範囲の縁にそろうように、置く位置を内側へ寄せる
+	var at := p + offset * (_reach() - size * Vector2(0.42, 0.34))
+	for crater in _craters:
+		if crater.center.distance_to(at) < CRATER_RADIUS + 1.3:
+			crater.covered = true
+	_dab(Dab.STROKE, at, size, _rng.randf_range(-0.25, 0.25), _pick(MEADOW_BASE, 0.92))
+
+## 草原で隠れた着弾跡を、上から描き直す
+func _restore_craters() -> void:
+	for crater in _craters:
+		if crater.covered:
+			crater.covered = false
+			for dab in crater.dabs:
+				_add(dab)
+
+## 止まったマスを塗り残しなく塗る
+func _fill_footprint(p: Vector2) -> void:
+	for i in 16:
+		_spread_stroke(p, Vector2(i % 4, floori(i / 4.0)) / 1.5 - Vector2.ONE + _jitter(0.10))
+	for i in 34:
+		_spread_blade(p + _reach() * _jitter(0.98), _rng.randf_range(0.05, 0.45))
+	if _rng.randf() < 0.45:
+		var center := p + _jitter(0.7)
+		var color := _pick(FLOWERS)
+		for i in _rng.randi_range(3, 6):
+			_dab(Dab.DOT, center + _jitter(0.30), Vector2.ONE * _rng.randf_range(0.07, 0.11), 0.0, color, _rng.randf_range(0.5, 0.9))
+
+func _spread_blade(p: Vector2, delay: float) -> void:
+	for crater in _craters:
+		if crater.center.distance_to(p) < CRATER_RADIUS + 0.15:
+			return # 着弾跡の上には草を生やさない
+	_blade(p, _rng.randf_range(0.18, 0.38), _pick(MEADOW_BLADES, 0.80), delay)
+
 func _paint_trail_step(p: Vector2, direction: Vector2, type: String, step: int) -> void:
 	var side := direction.orthogonal()
 	var angle := direction.angle()
-	var half := TRAIL_WIDTH / 2.0
 
-	# 踏み固められた土
-	for k in 2:
-		_dab(Dab.STROKE, p + side * _rng.randf_range(-half, half) * 0.72 + direction * _rng.randf_range(-0.1, 0.1),
-				Vector2(_rng.randf_range(0.55, 0.85), _rng.randf_range(0.24, 0.40)), angle + _rng.randf_range(-0.16, 0.16), _pick(EARTH, 0.80))
+	# 駒の幅いっぱいに草原を塗り広げる。進む側の半分だけを塗り、後ろに残した跡は消さない
+	for k in 4:
+		var offset := _jitter(1.0)
+		if offset.dot(direction) < 0.0:
+			offset = -offset
+		_spread_stroke(p, offset)
+	for k in 5:
+		_spread_blade(p + _reach() * _jitter(1.0), _rng.randf_range(0.05, 0.40))
 
-	# 兵種ごとの足跡。土が乾くより少し遅れて現れる
+	# 踏まれた土が、草の間からうっすら見える
+	_dab(Dab.STROKE, p + side * _rng.randf_range(-0.36, 0.36) * TRACK_WIDTH,
+			Vector2(_rng.randf_range(0.55, 0.85), _rng.randf_range(0.24, 0.40)), angle + _rng.randf_range(-0.16, 0.16),
+			_pick(EARTH, TRACK_ALPHA), TRACK_DELAY)
+
+	# 兵種ごとの足跡
+	var print_color := Color(EARTH_DARK, PRINT_ALPHA)
+	var delay := TRACK_DELAY + 0.10
 	match type:
 		"Artillery": # 砲車の2本のわだち
 			for s in [-1.0, 1.0]:
-				_dab(Dab.STROKE, p + side * s * 0.33, Vector2(0.34, 0.085), angle, Color(EARTH_DARK, 0.80), 0.10)
-			if step % 3 == 0:
-				_dab(Dab.DOT, p + _jitter(0.10), Vector2(0.13, 0.10), angle, Color(EARTH_DARK, 0.6), 0.12)
+				_dab(Dab.STROKE, p + side * s * 0.33, Vector2(0.34, 0.085), angle, Color(EARTH_DARK, PRINT_ALPHA * 0.6), delay)
 		"Cavalry": # ひづめの跡
 			if step % 2 == 0:
 				var s := -1.0 if step % 4 == 0 else 1.0
-				var hoof: Vector2 = p + side * s * _rng.randf_range(0.12, 0.34)
-				_dab(Dab.DOT, hoof, Vector2(0.17, 0.15), angle, Color(EARTH_DARK, 0.85), 0.10)
-				_dab(Dab.DOT, hoof - direction * 0.035, Vector2(0.09, 0.07), angle, _pick(EARTH, 0.95), 0.12)
+				_dab(Dab.DOT, p + side * s * _rng.randf_range(0.12, 0.34), Vector2(0.17, 0.15), angle, print_color, delay)
 		_: # 隊列を組んだ兵の靴跡
 			if step % 2 == 0:
 				for column in [-0.30, 0.0, 0.30]:
 					var s := 0.055 if step % 4 == 0 else -0.055
-					_dab(Dab.DOT, p + side * (column + s) + _jitter(0.02), Vector2(0.13, 0.065), angle, Color(EARTH_DARK, 0.75), 0.10)
-
-	# 道の両側に草が生えていく
-	for s in [-1.0, 1.0]:
-		if _rng.randf() < 0.75:
-			var edge: Vector2 = p + side * s * (half + _rng.randf_range(-0.04, 0.12))
-			_dab(Dab.STROKE, edge, Vector2(_rng.randf_range(0.25, 0.45), _rng.randf_range(0.12, 0.20)),
-					angle + _rng.randf_range(-0.4, 0.4), _pick(MEADOW_BASE, 0.75), _rng.randf_range(0.08, 0.25))
-		for k in 2:
-			_blade(p + side * s * (half + _rng.randf_range(-0.08, 0.20)), _rng.randf_range(0.14, 0.30),
-					_pick(MEADOW_BLADES, 0.85), _rng.randf_range(0.20, 0.75))
-	if _rng.randf() < 0.05:
-		var s := -1.0 if _rng.randf() < 0.5 else 1.0
-		_dab(Dab.DOT, p + side * s * (half + 0.12), Vector2.ONE * 0.10, 0.0, _pick(FLOWERS), 0.8)
+					_dab(Dab.DOT, p + side * (column + s) + _jitter(0.02), Vector2(0.13, 0.065), angle, print_color, delay)
 
 ######################################
 ## 砲弾の着弾跡						##
@@ -253,6 +300,8 @@ func _paint_trail_step(p: Vector2, direction: Vector2, type: String, step: int) 
 ## center に着弾跡を描く。direction は弾の飛んできた向き（土が奥へ多く飛び散る）
 func paint_impact(center: Vector2, direction: Vector2) -> void:
 	center += _jitter(0.12)
+	_recording = []
+	_is_recording = true
 	var heading := direction.angle()
 
 	# 地面の焦げと、放射状に走る爆発の跡
@@ -291,3 +340,6 @@ func paint_impact(center: Vector2, direction: Vector2) -> void:
 		var size := _rng.randf_range(0.035, 0.11)
 		_dab(Dab.DOT, center + Vector2.from_angle(a) * distance, Vector2(size * 1.5, size), a,
 				Color(EARTH_DARK, 0.9) if i % 2 else _pick(SOOT, 0.9), 0.04 + distance * 0.10)
+
+	_is_recording = false
+	_craters.append({"center": center, "dabs": _recording, "covered": false})

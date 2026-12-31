@@ -200,7 +200,7 @@ func move_unit(unit: Node3D, target_grid_pos: Vector2i) -> void:
 	# 0.3秒かけて指定座標へなめらかに移動
 	tween.tween_property(unit, "global_position", target_world_pos, 0.3).set_trans(Tween.TRANS_SINE)
 
-	# 駒の後を追って、通り道を描く
+	# 駒の動きに合わせて、草原と移動の跡を描く
 	var canvas := _get_canvas()
 	if canvas != null:
 		canvas.begin_trail(unit, unit.type)

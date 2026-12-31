@@ -48,7 +48,7 @@ func build(cells: Vector2i, cell_size: Vector3) -> void:
 	_picture = BoardPaint.new()
 	_picture.name = "Picture"
 	add_child(_picture)
-	_picture.setup(size, MARGIN)
+	_picture.setup(size, MARGIN, _cell_size)
 	var nails := _place_nails(outer)
 
 	var cloth_material := ShaderMaterial.new()
@@ -93,7 +93,7 @@ func paint_meadow(cells: Array[Vector2i]) -> void:
 		rects.append(Rect2(Vector2(cell) * _cell_size, _cell_size))
 	_picture.paint_meadow(rects)
 
-## 移動中の駒の後ろに、通り道を描いていく
+## 移動中の駒の足元に、草原と移動の跡を描いていく
 func begin_trail(unit: Node3D, type: String) -> void:
 	_picture.begin_trail(unit, type)
 
