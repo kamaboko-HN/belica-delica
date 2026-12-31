@@ -1,28 +1,33 @@
 extends Node3D
 class_name ActionView
 
-## 行動キューの表示: 移動は駒から移動先へ、回転は駒の上に、陣営カラーの矢印で描く
+## 行動キューの表示: 移動は駒から移動先へ、回転は駒の上に、陣営カラーの筆で描いた矢印で示す
 ## 登録済みの駒をクリックしたら、指示をキャンセルするボタンを出す
 
 signal cancel_pressed(unit: Node3D)
 
 const TEAM_COLORS := {
-	"player1": Color(0.27, 0.42, 0.65),
-	"player2": Color(0.65, 0.33, 0.27),
+	"player1": Color(0.13, 0.27, 0.58),
+	"player2": Color(0.50, 0.08, 0.06),
 }
 const MOVE_ARROW_HEIGHT := 0.5    # 移動矢印の高さ（駒の中央付近）
 const ROTATE_ARROW_HEIGHT := MOVE_ARROW_HEIGHT # 回転矢印の高さは移動矢印と同じ
 const FIRE_MARKER_HEIGHT := 0.5   # 射撃先のリングの高さ
-const SHAFT_WIDTH := 0.08
-const HEAD_RADIUS := 0.2
-const HEAD_LENGTH := 0.3
 const ROTATE_SWEEP := 270.0       # 回転矢印の円弧の角度（度）
-const ROTATE_STEPS := 24
+
+const STROKE_SHADER := preload("res://gfx/Paint/brush_stroke.gdshader")
+const STROKE_WIDTH := 0.33        # 移動矢印の筆の太さ
+const HEAD_LENGTH := 0.85         # 矢じりの1画の長さ
+const HALO_SCALE := 1.45          # 下塗りの分だけ帯を太くする割合（シェーダーと同じ値）
+const POINT_SPACING := 0.06       # 筆の線を作る点の間隔
+const DRAW_SPEED := 14.0          # 筆が進む速さ（1秒あたりの長さ）
+const MIN_DRAW_TIME := 0.10       # 1画を描く最短の秒数
 
 var _queue: ActionQueue
 var _world_position_of: Callable  # Vector2i（グリッド座標）→ Vector3（ワールド座標）
 var _current_player: Callable     # ターンプレイヤーの陣営（その陣営の登録だけを表示する）
 var _arrows: Array[Node3D] = []
+var _drawn: Dictionary = {}       # 描き終えた（描いている）指示 → 描き始めた時刻（ミリ秒）
 
 var _cancel_layer: CanvasLayer
 var _cancel_button: Button
@@ -53,121 +58,154 @@ func _rebuild() -> void:
 			arrow.queue_free()
 	_arrows.clear()
 
+	var still_drawn: Dictionary = {}
 	for entry in _queue.entries:
 		var unit = entry["unit"]
 		# 入力中の陣営（オンラインは自分、ローカルは手番）の指示だけを表示する。相手の指示は見せない
 		if not is_instance_valid(unit) or unit.team != _current_player.call():
 			continue
-		var color: Color = TEAM_COLORS.get(unit.team, Color.WHITE)
-		if entry["type"] == ActionQueue.Type.MOVE:
-			var from: Vector3 = unit.global_position + Vector3.UP * MOVE_ARROW_HEIGHT
-			var to: Vector3 = _world_position_of.call(entry["target"])
-			to.y = from.y
-			_arrows.append(_make_move_arrow(from, to, color))
-		elif entry["type"] == ActionQueue.Type.ROTATE:
-			var arrow := _make_rotate_arrow(entry["direction"] < 0, color)
-			arrow.global_position = unit.global_position + Vector3.UP * ROTATE_ARROW_HEIGHT
-			_arrows.append(arrow)
-		else:
-			_arrows.append(_make_fire_marker(entry["target"], color))
+		# 新しい指示だけを、筆で描いていくように見せる。既にある指示は作り直しても描き直さない
+		var key := [unit.get_instance_id(), entry["type"], entry["target"], entry["direction"]]
+		still_drawn[key] = _drawn.get(key, Time.get_ticks_msec())
+		var elapsed: float = (Time.get_ticks_msec() - still_drawn[key]) / 1000.0
+		_arrows.append(_make_arrow(entry, unit, elapsed, hash(key)))
+	_drawn = still_drawn
 
-## 射撃先に表示する、陣営カラーのリング
-func _make_fire_marker(target: Vector2i, color: Color) -> Node3D:
-	var mi := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.3
-	torus.outer_radius = 0.45
-	mi.mesh = torus
-	mi.material_override = _make_material(color)
-	add_child(mi)
-	var pos: Vector3 = _world_position_of.call(target)
-	mi.global_position = pos + Vector3.UP * FIRE_MARKER_HEIGHT
-	return mi
-
-func _make_material(color: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.no_depth_test = true # 駒の陰に隠れないように手前に描く
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return mat
-
-## 直線の移動矢印（from から to へ向かう）
-func _make_move_arrow(from: Vector3, to: Vector3, color: Color) -> Node3D:
-	var root := Node3D.new()
-	add_child(root)
-	root.global_position = from
-	root.look_at(to, Vector3.UP) # ローカル -Z が移動先の方向になる
-	var length := from.distance_to(to)
-	var mat := _make_material(color)
-
-	var shaft := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(SHAFT_WIDTH, SHAFT_WIDTH, length - HEAD_LENGTH)
-	shaft.mesh = box
-	shaft.material_override = mat
-	shaft.position = Vector3(0, 0, -(length - HEAD_LENGTH) / 2.0)
-	root.add_child(shaft)
-
-	var head := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = HEAD_RADIUS
-	cone.height = HEAD_LENGTH
-	head.mesh = cone
-	head.material_override = mat
-	head.rotation_degrees.x = -90 # 円錐の先端（+Y）をローカル -Z（移動先）へ向ける
-	head.position = Vector3(0, 0, -(length - HEAD_LENGTH / 2.0))
-	root.add_child(head)
-
-	return root
-
-## 駒の上に出す回転矢印（円弧＋矢じり）。clockwise は右回転
-func _make_rotate_arrow(clockwise: bool, color: Color) -> Node3D:
+## 1つの指示の表示を作る。elapsed: 描き始めてからの秒数, shape_seed: 線のゆれとかすれ方を決める値
+func _make_arrow(entry: Dictionary, unit: Node3D, elapsed: float, shape_seed: int) -> Node3D:
+	var color: Color = TEAM_COLORS.get(unit.team, Color.WHITE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = shape_seed
 	var root := Node3D.new()
 	add_child(root)
 
-	var im := ImmediateMesh.new()
-	var mi := MeshInstance3D.new()
-	mi.mesh = im
-	mi.material_override = _make_material(color)
-	root.add_child(mi)
+	var strokes: Array[Dictionary] = [] # {"points", "width"} を描く順に並べる
+	if entry["type"] == ActionQueue.Type.MOVE:
+		root.global_position = unit.global_position + Vector3.UP * MOVE_ARROW_HEIGHT
+		var to: Vector3 = _world_position_of.call(entry["target"]) - unit.global_position
+		strokes = _move_strokes(Vector2(to.x, to.z), rng)
+	elif entry["type"] == ActionQueue.Type.ROTATE:
+		root.global_position = unit.global_position + Vector3.UP * ROTATE_ARROW_HEIGHT
+		strokes = _rotate_strokes(entry["direction"] < 0, rng)
+	else:
+		root.global_position = _world_position_of.call(entry["target"]) + Vector3.UP * FIRE_MARKER_HEIGHT
+		strokes = _fire_strokes(rng)
 
-	var sign_dir := 1.0 if clockwise else -1.0
-	var start_angle := deg_to_rad(-135.0)
-	var sweep := deg_to_rad(ROTATE_SWEEP) * sign_dir
-	var r_in := 0.25
-	var r_out := 0.35
-	var r_mid := (r_in + r_out) / 2.0
-
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(ROTATE_STEPS):
-		var a0 := start_angle + sweep * float(i) / ROTATE_STEPS
-		var a1 := start_angle + sweep * float(i + 1) / ROTATE_STEPS
-		var p0i := _arc_point(a0, r_in)
-		var p0o := _arc_point(a0, r_out)
-		var p1i := _arc_point(a1, r_in)
-		var p1o := _arc_point(a1, r_out)
-		im.surface_add_vertex(p0i)
-		im.surface_add_vertex(p0o)
-		im.surface_add_vertex(p1o)
-		im.surface_add_vertex(p0i)
-		im.surface_add_vertex(p1o)
-		im.surface_add_vertex(p1i)
-
-	# 矢じり: 円弧の終端から進行方向へ伸びる三角形
-	var a_end := start_angle + sweep
-	var tangent := Vector3(-sin(a_end), 0, cos(a_end)) * sign_dir
-	var tip := _arc_point(a_end, r_mid) + tangent * 0.2
-	im.surface_add_vertex(_arc_point(a_end, r_in - 0.1))
-	im.surface_add_vertex(_arc_point(a_end, r_out + 0.1))
-	im.surface_add_vertex(tip)
-	im.surface_end()
-
+	var start := 0.0
+	for stroke in strokes:
+		start += _add_stroke(root, stroke.points, stroke.width, color, rng.randf(), start - elapsed)
 	return root
 
-func _arc_point(angle: float, radius: float) -> Vector3:
-	return Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+######################################
+## 指示ごとの筆の運び				##
+######################################
+
+## 移動: 駒から移動先へ引く1画と、矢じりの2画
+func _move_strokes(to: Vector2, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var direction := to.normalized()
+	var bow := to.orthogonal() * rng.randf_range(0.02, 0.045) * (1.0 if rng.randf() < 0.5 else -1.0)
+	var shaft := _curve(Vector2.ZERO, to / 2.0 + bow * 2.0, to - direction * 0.12)
+	var strokes: Array[Dictionary] = [{"points": shaft, "width": STROKE_WIDTH}]
+	strokes.append_array(_head_strokes(to, shaft[-1] - shaft[-3], HEAD_LENGTH, STROKE_WIDTH * 0.9, rng))
+	return strokes
+
+## 回転: 駒の上を回る円弧の1画と、矢じりの2画。clockwise は右回転
+func _rotate_strokes(clockwise: bool, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var sweep := deg_to_rad(ROTATE_SWEEP) * (1.0 if clockwise else -1.0)
+	var arc := _arc(deg_to_rad(-135.0), sweep, 0.44, 0.47, rng)
+	var tip := arc[-1] + (arc[-1] - arc[-2]).normalized() * 0.14
+	var strokes: Array[Dictionary] = [{"points": arc, "width": 0.22}]
+	strokes.append_array(_head_strokes(tip, arc[-1] - arc[-3], 0.52, 0.20, rng))
+	return strokes
+
+## 射撃: 射撃先を一筆で囲む円。描き終わりは描き始めに少し重なる
+func _fire_strokes(rng: RandomNumberGenerator) -> Array[Dictionary]:
+	return [{"points": _arc(rng.randf_range(-2.4, -1.8), TAU * 1.06, 0.50, 0.56, rng), "width": 0.25}]
+
+## 矢じり: 先端に筆を置き、後ろの両側へ払う2画
+func _head_strokes(tip: Vector2, heading: Vector2, length: float, width: float, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var strokes: Array[Dictionary] = []
+	for side: float in [-1.0, 1.0]:
+		var back := -heading.normalized().rotated(side * deg_to_rad(rng.randf_range(34.0, 42.0)))
+		var from := tip + back * length * rng.randf_range(0.95, 1.12)
+		var middle := (from + tip) / 2.0 + back.orthogonal() * side * -0.03
+		strokes.append({"points": _curve(tip - back * 0.08, middle, from), "width": width})
+	return strokes
+
+## from から to へ、control に引かれて曲がる線
+func _curve(from: Vector2, control: Vector2, to: Vector2) -> PackedVector2Array:
+	var count := maxi(6, ceili(from.distance_to(to) / POINT_SPACING))
+	var points := PackedVector2Array()
+	for i in count + 1:
+		var t := float(i) / count
+		points.append(from.lerp(control, t).lerp(control.lerp(to, t), t))
+	return points
+
+## 半径が r0 から r1 へ少しずつ変わる円弧。手で回したように、わずかにゆがませる
+func _arc(start: float, sweep: float, r0: float, r1: float, rng: RandomNumberGenerator) -> PackedVector2Array:
+	var phase := rng.randf() * TAU
+	var count := ceili(absf(sweep) * r1 / POINT_SPACING)
+	var points := PackedVector2Array()
+	for i in count + 1:
+		var t := float(i) / count
+		var angle := start + sweep * t
+		points.append(Vector2.from_angle(angle) * lerpf(r0, r1, t) * (1.0 + 0.03 * sin(angle * 2.0 + phase)))
+	return points
+
+######################################
+## 筆の線の描画						##
+######################################
+
+## 点の列に沿った1画を加える。delay 秒後に描き始める（負なら、もうその分だけ描き進んでいる）
+## 戻り値: この1画を描くのにかかる秒数
+func _add_stroke(root: Node3D, points: PackedVector2Array, width: float, color: Color, stroke_seed: float, delay: float) -> float:
+	var length := 0.0
+	for i in range(1, points.size()):
+		length += points[i].distance_to(points[i - 1])
+	var duration := maxf(MIN_DRAW_TIME, length / DRAW_SPEED)
+	var mesh := _make_ribbon(points, width * HALO_SCALE / 2.0, length)
+
+	for is_halo: bool in [true, false]:
+		var material := ShaderMaterial.new()
+		material.shader = STROKE_SHADER
+		material.render_priority = 10 if is_halo else 11 # 下塗りをすべて描いてから、絵の具を重ねる
+		material.set_shader_parameter("paint_color", color)
+		material.set_shader_parameter("is_halo", is_halo)
+		material.set_shader_parameter("seed", stroke_seed)
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.material_override = material
+		root.add_child(instance)
+
+		var done := clampf(-delay / duration, 0.0, 1.0)
+		material.set_shader_parameter("progress", done)
+		if done < 1.0:
+			var tween := instance.create_tween()
+			if delay > 0.0:
+				tween.tween_interval(delay)
+			tween.tween_property(material, "shader_parameter/progress", 1.0, duration * (1.0 - done))
+	return duration
+
+## 点の列に沿った、水平な帯のメッシュ
+func _make_ribbon(points: PackedVector2Array, half_width: float, length: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var distance := 0.0
+	for i in points.size():
+		if i > 0:
+			distance += points[i].distance_to(points[i - 1])
+		var tangent := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
+		var normal := tangent.normalized().orthogonal() * half_width
+		for side: float in [-1.0, 1.0]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(distance, side))
+			st.set_uv2(Vector2(length, 0))
+			var p: Vector2 = points[i] + normal * side
+			st.add_vertex(Vector3(p.x, 0, p.y))
+	for i in points.size() - 1:
+		for index: int in [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]:
+			st.add_index(index)
+	return st.commit()
 
 ## 駒をクリックしたとき、その駒の登録をキャンセルするボタンを出す
 func show_cancel_for(unit: Node3D) -> void:
