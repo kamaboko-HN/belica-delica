@@ -25,6 +25,9 @@ const WOOD_INSET := 0.03     # 木枠は布の厚みの分だけ内側
 const NAIL_SPACING := 1.0
 const NAIL_DEPTH := 0.92     # 天面から釘までの距離
 
+## キャンバスを乗せる机（なくてもよい）
+@export var desk: Desk
+
 var _paint_image: Image
 var _paint_texture: ImageTexture
 
@@ -60,6 +63,8 @@ func build(cells: Vector2i, cell_size: Vector3) -> void:
 	_add_mesh("Stretcher", _make_wood_mesh(outer.grow(-WOOD_INSET), cell_size.y), wood_material)
 
 	_add_nails(nails, outer, cell_size.y)
+	if is_instance_valid(desk):
+		desk.build(outer, cell_size.y)
 
 ## マスの塗りを変える。item_id は GridMap のブロックID
 func set_cell(cell: Vector2i, item_id: int) -> void:

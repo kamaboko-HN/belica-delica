@@ -114,12 +114,16 @@ func _ground_point(screen_pos: Vector2) -> Variant:
 func clamp_to_board() -> void:
 	if not is_instance_valid(grid_map):
 		return
-	var margin_x: float = move_margin_cells * grid_map.cell_size.x
-	var margin_z: float = move_margin_cells * grid_map.cell_size.z
-	var board_max_x: float = float(grid_map.grid_width) * grid_map.cell_size.x
-	var board_max_z: float = float(grid_map.grid_height) * grid_map.cell_size.z
-	global_position.x = clamp(global_position.x, -margin_x, board_max_x + margin_x)
-	global_position.z = clamp(global_position.z, -margin_z, board_max_z + margin_z)
+	var limits := get_move_limits()
+	global_position.x = clamp(global_position.x, limits.position.x, limits.end.x)
+	global_position.z = clamp(global_position.z, limits.position.y, limits.end.y)
+
+## カメラが動ける水平範囲（x, z）。机の大きさの計算にも使う
+func get_move_limits() -> Rect2:
+	var cell := Vector2(grid_map.cell_size.x, grid_map.cell_size.z)
+	var board := Rect2(Vector2.ZERO, Vector2(grid_map.grid_width, grid_map.grid_height) * cell)
+	var margin := cell * move_margin_cells
+	return board.grow_individual(margin.x, margin.y, margin.x, margin.y)
 
 ## ズーム制限付き実行関数
 func zoom(amount: float) -> void:

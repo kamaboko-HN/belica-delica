@@ -19,6 +19,8 @@
 [ext_resource type="PackedScene" path="res://Scenes/tree_select_menu.tscn" id="17_treemenu"]
 [ext_resource type="PackedScene" path="res://Scenes/in_game_menu.tscn" id="20_ingamemenu"]
 [ext_resource type="Script" path="res://Scripts/canvas_board.gd" id="21_canvas"]
+[ext_resource type="Script" path="res://Scripts/desk.gd" id="22_desk"]
+[ext_resource type="Script" path="res://Scripts/desk_props.gd" id="23_props"]
 
 [sub_resource type="StyleBoxFlat" id="cp_plate"]
 content_margin_left = 12.0
@@ -56,8 +58,18 @@ game_main_script = NodePath("..")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97119461]
 transform = Transform3D(1, 0, 0, 0, 0.35183692, 0.9360613, 0, -0.9360613, 0.35183692, 0, 0, 0)
 
-[node name="CanvasBoard" type="Node3D" parent="."]
+[node name="Desk" type="MeshInstance3D" parent="." node_paths=PackedStringArray("cameras", "light", "props")]
+script = ExtResource("22_desk")
+cameras = [NodePath("../Player1Camera"), NodePath("../Player2Camera")]
+light = NodePath("../DirectionalLight3D")
+props = NodePath("DeskProps")
+
+[node name="DeskProps" type="Node3D" parent="Desk"]
+script = ExtResource("23_props")
+
+[node name="CanvasBoard" type="Node3D" parent="." node_paths=PackedStringArray("desk")]
 script = ExtResource("21_canvas")
+desk = NodePath("../Desk")
 
 [node name="GridMap" type="GridMap" parent="." unique_id=1672285133 node_paths=PackedStringArray("canvas_board")]
 mesh_library = ExtResource("3_leet3")
