@@ -15,7 +15,7 @@ var player: String = "player1"
 @export var max_height: float = 20.0            # 最高高度
 
 @export_group("Move Limit (移動範囲)")
-@export var move_margin_cells: float = 1.0     # 盤面の外側へ、カメラがどこまで動けるか（マス数）
+@export var move_margin_cells: float = 1.5     # 盤面の外側へ、カメラがどこまで動けるか（マス数）
 
 @export_group("参照")
 @export var grid_map: GridMap

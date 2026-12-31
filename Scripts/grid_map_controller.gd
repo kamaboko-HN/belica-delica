@@ -7,6 +7,9 @@ var grid_height: int = 0  # Z方向（奥行き）のマス数
 @export_enum("Base Plate:0", "Can Move Plate:1", "Can Shoot Plate:2", "Can Move Can Shoot Plate:3")
 var item_id: int = 0      # MeshLibraryに登録したブロックのID
 
+## 盤面の見た目を描くキャンバス。指定すると GridMap は非表示になり、マス管理とクリック判定だけを行う
+@export var canvas_board: CanvasBoard
+
 ## マスがクリックされた時に発火するシグナル（クリックされた Vector2i 座標を送る）
 signal cell_clicked(grid_pos: Vector2i)
 ## 盤面の外（何もない場所）がクリックされた時に発火するシグナル
@@ -79,6 +82,11 @@ func generate_grid(width: int, height: int) -> void:
 			var cell_pos = Vector3i(grid_x, 0, grid_z)
 			set_cell_item(cell_pos, item_id)
 
+	if is_instance_valid(canvas_board):
+		visible = false
+		canvas_board.global_transform = global_transform
+		canvas_board.build(Vector2i(width, height), cell_size)
+
 ## 特定の座標のブロックを取り除く関数
 func remove_box(cell_pos: Vector3i) -> void:
 	# INVALID_CELL_ITEM (-1) を指定すると削除になる
@@ -90,6 +98,8 @@ func change_box(cell_pos: Vector3i, item_id: int) -> void:
 		return
 	else:
 		set_cell_item(cell_pos, item_id)
+		if is_instance_valid(canvas_board):
+			canvas_board.set_cell(Vector2i(cell_pos.x, cell_pos.z), item_id)
 	
 
 
