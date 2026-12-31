@@ -16,6 +16,13 @@ var type: String = ""       # 例: "Infantry", "Cavalry", "Artillery"
 # 盤面管理用
 var grid_pos: Vector2i = Vector2i.ZERO
 
+func _ready() -> void:
+	# 読み込んだモデルの見た目を、木の駒に置き換える（U1 が player1、U2 が player2）
+	if is_instance_valid(U1):
+		UnitModel.apply(U1, "player1", type)
+	if is_instance_valid(U2):
+		UnitModel.apply(U2, "player2", type)
+
 ## ユニットモデルをチームカラーに変更
 func set_team(new_team: String) -> void:
 	team = new_team
